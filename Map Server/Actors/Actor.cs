@@ -78,6 +78,8 @@ namespace Meteor.Map.Actors
         public bool IsZoneing { set; get; }
 
         public Area zone2 = null;
+        // Grid cell of CurrentArea this actor is filed in (-1: none).
+        public int gridCellX = -1, gridCellY = -1;
 
         public bool spawnedFirstTime = false;
 

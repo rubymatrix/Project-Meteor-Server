@@ -225,33 +225,25 @@ namespace Meteor.Map.Actors
 
         public void AddActorToZone(Actor actor)
         {
+            AddActorToZone(actor, true);
+        }
+
+        // A seamless crossing passes false: the player never left the map, so Lua temp vars stay.
+        public void AddActorToZone(Actor actor, bool resetTempVars)
+        {
             lock (mActorList)
             {
-                if (actor is Character)
+                if (resetTempVars && actor is Character)
                     ((Character)actor).ResetTempVars();
 
                 if (!mActorList.ContainsKey(actor.Id))
                     mActorList.Add(actor.Id, actor);
 
-
-                int gridX = (int)actor.positionX / boundingGridSize;
-                int gridY = (int)actor.positionZ / boundingGridSize;
-
-                gridX += halfWidth;
-                gridY += halfHeight;
-
-                //Boundries
-                if (gridX < 0)
-                    gridX = 0;
-                if (gridX >= numXBlocks)
-                    gridX = numXBlocks - 1;
-                if (gridY < 0)
-                    gridY = 0;
-                if (gridY >= numYBlocks)
-                    gridY = numYBlocks - 1;
-
                 lock (mActorBlock)
-                    mActorBlock[gridX, gridY].Add(actor);
+                {
+                    RemoveFromGrid(actor);
+                    AddToGrid(actor, GetGridCellX(actor.positionX), GetGridCellY(actor.positionZ));
+                }
             }
         }
 
@@ -261,70 +253,120 @@ namespace Meteor.Map.Actors
                 lock (mActorList)
                 {
                     mActorList.Remove(actor.Id);
-
-                    int gridX = (int)actor.positionX / boundingGridSize;
-                    int gridY = (int)actor.positionZ / boundingGridSize;
-
-                    gridX += halfWidth;
-                    gridY += halfHeight;
-
-                    //Boundries
-                    if (gridX < 0)
-                        gridX = 0;
-                    if (gridX >= numXBlocks)
-                        gridX = numXBlocks - 1;
-                    if (gridY < 0)
-                        gridY = 0;
-                    if (gridY >= numYBlocks)
-                        gridY = numYBlocks - 1;
-
-                    lock (mActorBlock)
-                        mActorBlock[gridX, gridY].Remove(actor);
+                    RemoveFromGrid(actor);
                 }
         }
 
-        public void UpdateActorPosition(Actor actor)
+        // A merged actor (actor.zone2, seamless boundaries) is listed here too, filed at the cell its
+        // real area records in actor.gridCellX/Y (every area uses the same grid). These never touch
+        // actor.gridCellX/Y: those belong to CurrentArea.
+        public void AddMergedActor(Actor actor)
         {
-            int gridX = (int)actor.positionX / boundingGridSize;
-            int gridY = (int)actor.positionZ / boundingGridSize;
+            lock (mActorList)
+            {
+                if (!mActorList.ContainsKey(actor.Id))
+                    mActorList.Add(actor.Id, actor);
+                lock (mActorBlock)
+                {
+                    int gx = GetGridCellX(actor.positionX), gy = GetGridCellY(actor.positionZ);
+                    if (!mActorBlock[gx, gy].Contains(actor))
+                        mActorBlock[gx, gy].Add(actor);
+                }
+            }
+        }
 
-            gridX += halfWidth;
-            gridY += halfHeight;
+        public void RemoveMergedActor(Actor actor)
+        {
+            lock (mActorList)
+            {
+                mActorList.Remove(actor.Id);
+                lock (mActorBlock)
+                {
+                    bool found = false;
+                    if (actor.gridCellX >= 0 && actor.gridCellX < numXBlocks && actor.gridCellY >= 0 && actor.gridCellY < numYBlocks)
+                        found = mActorBlock[actor.gridCellX, actor.gridCellY].RemoveAll(a => a == actor) > 0;
+                    if (!found)
+                    {
+                        for (int gx = 0; gx < numXBlocks; gx++)
+                            for (int gy = 0; gy < numYBlocks; gy++)
+                                mActorBlock[gx, gy].RemoveAll(a => a == actor);
+                    }
+                }
+            }
+        }
 
-            //Boundries
-            if (gridX < 0)
-                gridX = 0;
-            if (gridX >= numXBlocks)
-                gridX = numXBlocks - 1;
-            if (gridY < 0)
-                gridY = 0;
-            if (gridY >= numYBlocks)
-                gridY = numYBlocks - 1;
-
-            int gridOldX = (int)actor.oldPositionX / boundingGridSize;
-            int gridOldY = (int)actor.oldPositionZ / boundingGridSize;
-
-            gridOldX += halfWidth;
-            gridOldY += halfHeight;
-
-            //Boundries
-            if (gridOldX < 0)
-                gridOldX = 0;
-            if (gridOldX >= numXBlocks)
-                gridOldX = numXBlocks - 1;
-            if (gridOldY < 0)
-                gridOldY = 0;
-            if (gridOldY >= numYBlocks)
-                gridOldY = numYBlocks - 1;
-
-            //Still in same block
-            if (gridX == gridOldX && gridY == gridOldY)
-                return;
-
+        public void MoveMergedActorCell(Actor actor, int oldCellX, int oldCellY)
+        {
             lock (mActorBlock)
             {
-                mActorBlock[gridOldX, gridOldY].Remove(actor);
-                mActorBlock[gridX, gridY].Add(actor);
+                if (oldCellX >= 0 && oldCellX < numXBlocks && oldCellY >= 0 && oldCellY < numYBlocks)
+                    mActorBlock[oldCellX, oldCellY].RemoveAll(a => a == actor);
+                if (actor.gridCellX >= 0 && actor.gridCellX < numXBlocks && actor.gridCellY >= 0 && actor.gridCellY < numYBlocks
+                    && !mActorBlock[actor.gridCellX, actor.gridCellY].Contains(actor))
+                    mActorBlock[actor.gridCellX, actor.gridCellY].Add(actor);
+            }
+        }
+
+        // The actor keeps the cell it is filed in. Working it out again from the old position went
+        // wrong after teleports, respawns and several moves in one tick, leaving ghost and missing actors.
+        public void UpdateActorPosition(Actor actor)
+        {
+            int gridX = GetGridCellX(actor.positionX);
+            int gridY = GetGridCellY(actor.positionZ);
+            if (gridX == actor.gridCellX && gridY == actor.gridCellY)
+                return;
+            int oldCellX = actor.gridCellX, oldCellY = actor.gridCellY;
+            lock (mActorBlock)
+            {
+                RemoveFromGrid(actor);
+                AddToGrid(actor, gridX, gridY);
+            }
+
+            Area merged = actor.zone2;
+            if (merged != null && merged != this && actor.CurrentArea == this)
+                merged.MoveMergedActorCell(actor, oldCellX, oldCellY);
+        }
+
+        private int GetGridCellX(float x)
+        {
+            int gridX = (int)x / boundingGridSize + halfWidth;
+            return gridX < 0 ? 0 : (gridX >= numXBlocks ? numXBlocks - 1 : gridX);
+        }
+
+        private int GetGridCellY(float z)
+        {
+            int gridY = (int)z / boundingGridSize + halfHeight;
+            return gridY < 0 ? 0 : (gridY >= numYBlocks ? numYBlocks - 1 : gridY);
+        }
+
+        private void AddToGrid(Actor actor, int gridX, int gridY)
+        {
+            lock (mActorBlock)
+            {
+                if (!mActorBlock[gridX, gridY].Contains(actor))
+                    mActorBlock[gridX, gridY].Add(actor);
+                actor.gridCellX = gridX;
+                actor.gridCellY = gridY;
+            }
+        }
+
+        // The recorded cell is checked first; the full scan only runs when the actor was filed somewhere
+        // else (a cell another area recorded).
+        private void RemoveFromGrid(Actor actor)
+        {
+            lock (mActorBlock)
+            {
+                bool found = false;
+                if (actor.gridCellX >= 0 && actor.gridCellX < numXBlocks && actor.gridCellY >= 0 && actor.gridCellY < numYBlocks)
+                    found = mActorBlock[actor.gridCellX, actor.gridCellY].RemoveAll(a => a == actor) > 0;
+                if (!found)
+                {
+                    for (int gx = 0; gx < numXBlocks; gx++)
+                        for (int gy = 0; gy < numYBlocks; gy++)
+                            mActorBlock[gx, gy].RemoveAll(a => a == actor);
+                }
+                actor.gridCellX = -1;
+                actor.gridCellY = -1;
             }
         }
 
@@ -592,19 +634,16 @@ namespace Meteor.Map.Actors
             if (isIsolated)
                 return;
 
-            List<Actor> aroundActor = GetActorsAroundActor(actor, 50);
-            foreach (Actor a in aroundActor)
-            {                
-                if (a is Player)
-                {
-                    if (isIsolated)
-                        continue;
-
-                    SubPacket clonedPacket = new SubPacket(packet, a.Id);
-                    Player p = (Player)a;                        
-                    p.QueuePacket(clonedPacket);
-                }
-            }            
+            List<Player> aroundActor = GetActorsAroundActor<Player>(actor, 50);
+            Area merged = actor.zone2;
+            if (merged != null && merged != this && actor.CurrentArea == this && !merged.isIsolated)
+            {
+                foreach (Player p in merged.GetActorsAroundActor<Player>(actor, 50))
+                    if (!aroundActor.Contains(p))
+                        aroundActor.Add(p);
+            }
+            foreach (Player p in aroundActor)
+                p.QueuePacket(new SubPacket(packet, p.Id));
         }
 
         public void BroadcastPacketAroundPoint(float x, float y, SubPacket packet)
@@ -625,6 +664,11 @@ namespace Meteor.Map.Actors
                     p.QueuePacket(clonedPacket);
                 }
             }
+        }
+
+        public IEnumerable<SpawnLocation> GetSpawnLocations()
+        {
+            return mSpawnLocations;
         }
 
         public void SpawnActor(SpawnLocation location)
@@ -835,7 +879,21 @@ namespace Meteor.Map.Actors
             lock (mActorList)
             {
                 foreach (Actor a in mActorList.Values.ToList())
-                    a.Update(tick);
+                {
+                    // Merged in from a neighbouring zone: its own zone updates it.
+                    if (a.zone2 == this && a.CurrentArea != this)
+                        continue;
+
+                    // One actor's error must not stop the zone loop, which runs every actor in the world.
+                    try
+                    {
+                        a.Update(tick);
+                    }
+                    catch (Exception e)
+                    {
+                        Program.Log.Error("Update of {0} ({1:X8}) in {2} failed: {3}", a.Name, a.Id, ZoneName, e);
+                    }
+                }
 
                 if ((tick - lastUpdateScript).TotalMilliseconds > 1500)
                 {
