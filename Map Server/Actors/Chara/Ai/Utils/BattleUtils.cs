@@ -826,12 +826,17 @@ namespace Meteor.Map.actors.chara.ai.utils
 
         public static ushort GetBaseEXP(Player player, BattleNpc mob, int partySize = 1)
         {
+            return GetBaseEXP(player.GetLevel(), mob.GetLevel(), partySize);
+        }
+
+        public static ushort GetBaseEXP(int playerLevel, int mobLevel, int partySize = 1)
+        {
             // Some bosses and NMs don't follow this.
-            int dlvl = mob.GetLevel() - player.GetLevel();
+            int dlvl = mobLevel - playerLevel;
             if (dlvl <= -20)
                 return 0;
 
-            int baseLevel = Math.Max(1, Math.Min(Math.Min((int)player.GetLevel(), (int)mob.GetLevel()), BASEEXP.Length));
+            int baseLevel = Math.Max(1, Math.Min(Math.Min(playerLevel, mobLevel), BASEEXP.Length));
             double baseEXP = BASEEXP[baseLevel - 1];
 
             double dlvlModifier = 1.0;
