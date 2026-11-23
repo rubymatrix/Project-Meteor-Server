@@ -457,7 +457,7 @@ namespace Meteor.Map
                                 battleNpc.npcSpawnType = (NpcSpawnType)reader.GetUInt32("spawnType");
 
                                 battleNpc.charaWork.parameterSave.state_mainSkill[0] = reader.GetByte("currentJob");
-                                battleNpc.charaWork.parameterSave.state_mainSkillLevel = (short)Program.Random.Next(reader.GetByte("minLevel"), reader.GetByte("maxLevel") + 1);
+                                battleNpc.charaWork.parameterSave.state_mainSkillLevel = (short)Dice.Shared.Next(reader.GetByte("minLevel"), reader.GetByte("maxLevel") + 1);
 
                                 battleNpc.allegiance = (CharacterTargetingAllegiance)reader.GetByte("allegiance");
 
@@ -597,7 +597,7 @@ namespace Meteor.Map
                             battleNpc.npcSpawnType = (NpcSpawnType)reader.GetUInt32("spawnType");
 
                             battleNpc.charaWork.parameterSave.state_mainSkill[0] = reader.GetByte("currentJob");
-                            battleNpc.charaWork.parameterSave.state_mainSkillLevel = (short)Program.Random.Next(reader.GetByte("minLevel"), reader.GetByte("maxLevel") + 1);
+                            battleNpc.charaWork.parameterSave.state_mainSkillLevel = (short)Dice.Shared.Next(reader.GetByte("minLevel"), reader.GetByte("maxLevel") + 1);
 
                             battleNpc.allegiance = (CharacterTargetingAllegiance)reader.GetByte("allegiance");
 
@@ -1904,7 +1904,7 @@ namespace Meteor.Map
             // todo: spawn new thread for each zone on startup
             lock (ZoneLock)
             {
-                Program.Tick = DateTime.Now;
+                Program.Tick = GameClock.Now;
                 foreach (Zone zone in zoneList.Values)
                 {
                     zone.Update(Program.Tick);

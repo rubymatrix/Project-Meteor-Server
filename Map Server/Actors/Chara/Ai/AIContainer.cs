@@ -48,14 +48,14 @@ namespace Meteor.Map.actors.chara.ai
             this.controller = controller;
             this.mover = mover;
             this.targetFind = targetFind;
-            latestUpdate = DateTime.Now;
+            latestUpdate = GameClock.Now;
             prevUpdate = latestUpdate;
             actionQueue = new ActionQueue(owner);
         }
 
         public void UpdateLastActionTime(uint delay = 0)
         {
-            lastActionTime = DateTime.Now.AddSeconds(delay);
+            lastActionTime = GameClock.Now.AddSeconds(delay);
         }
 
         public DateTime GetLastActionTime()

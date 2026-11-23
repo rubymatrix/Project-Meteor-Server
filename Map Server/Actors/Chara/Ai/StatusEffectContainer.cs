@@ -54,10 +54,10 @@ namespace Meteor.Map.actors.chara.ai
             CommandResultContainer resultContainer = new CommandResultContainer();
 
             //Regen/Refresh/Regain effects tick every 3 seconds
-            if ((DateTime.Now - lastTick).Seconds >= 3)
+            if ((GameClock.Now - lastTick).Seconds >= 3)
             {
                 RegenTick(tick, resultContainer);
-                lastTick = DateTime.Now;
+                lastTick = GameClock.Now;
             }
 
             // list of effects to remove
@@ -209,8 +209,8 @@ namespace Meteor.Map.actors.chara.ai
                 if (canOverwrite)
                     effects.Remove(newEffect.GetStatusEffectId());
 
-                newEffect.SetStartTime(DateTime.Now);
-                newEffect.SetEndTime(DateTime.Now.AddSeconds(newEffect.GetDuration()));
+                newEffect.SetStartTime(GameClock.Now);
+                newEffect.SetEndTime(GameClock.Now.AddSeconds(newEffect.GetDuration()));
                 newEffect.SetOwner(owner);
 
                 if (effects.Count < MAX_EFFECTS)
@@ -326,7 +326,7 @@ namespace Meteor.Map.actors.chara.ai
             var list = GetStatusEffectsByFlag(flag);
 
             if (list.Count > 0)
-                return list[Program.Random.Next(list.Count)];
+                return list[Dice.Shared.Next(list.Count)];
 
             return null;
         }
@@ -424,8 +424,8 @@ namespace Meteor.Map.actors.chara.ai
             newEffect.CallLuaFunction(owner, "onGain", owner, newEffect);
             effects.Remove(effectToBeReplaced.GetStatusEffectId());
 
-            newEffect.SetStartTime(DateTime.Now);
-            newEffect.SetEndTime(DateTime.Now.AddSeconds(newEffect.GetDuration()));
+            newEffect.SetStartTime(GameClock.Now);
+            newEffect.SetEndTime(GameClock.Now.AddSeconds(newEffect.GetDuration()));
             uint time = (newEffect.GetFlags() & (uint)StatusEffectFlags.Stance) == 0 ? Utils.UnixTimeStampUTC(newEffect.GetEndTime()) : 0xFFFFFFFF;
             int index = Array.IndexOf(owner.charaWork.status, effectToBeReplaced.GetStatusId());
 
