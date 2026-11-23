@@ -689,6 +689,8 @@ namespace Meteor.Map.Actors
                 // todo: battlenpcs probably have way more hp?
                 var addHp = charaWork.parameterSave.hp[0] + hp;
                 addHp = addHp.Clamp((short)GetMod((uint)Modifier.MinimumHpLock), charaWork.parameterSave.hpMax[0]);
+                if (Telemetry.On)
+                    Telemetry.Emit("hp.change", Id, 0, ("delta", addHp - charaWork.parameterSave.hp[0]), ("asked", hp), ("value", addHp), ("max", charaWork.parameterSave.hpMax[0]));
                 charaWork.parameterSave.hp[0] = (short)addHp;
 
                 updateFlags |= ActorUpdateFlags.HpTpMp;
@@ -712,7 +714,10 @@ namespace Meteor.Map.Actors
         {
             if (IsAlive() && mp != 0)
             {
+                short before = charaWork.parameterSave.mp;
                 charaWork.parameterSave.mp = (short)(charaWork.parameterSave.mp + mp).Clamp(ushort.MinValue, charaWork.parameterSave.mpMax);
+                if (Telemetry.On)
+                    Telemetry.Emit("mp.change", Id, 0, ("delta", charaWork.parameterSave.mp - before), ("asked", mp), ("value", charaWork.parameterSave.mp), ("max", charaWork.parameterSave.mpMax));
 
                 // todo: check hidden effects and shit
 
@@ -729,6 +734,8 @@ namespace Meteor.Map.Actors
                 var addTp = charaWork.parameterTemp.tp + tp;
                 
                 addTp = addTp.Clamp((int) GetMod(Modifier.MinimumTpLock), 3000);
+                if (Telemetry.On)
+                    Telemetry.Emit("tp.change", Id, 0, ("delta", addTp - charaWork.parameterTemp.tp), ("asked", tp), ("value", addTp));
                 charaWork.parameterTemp.tp = (short) addTp;
                 tpBase = (ushort)charaWork.parameterTemp.tp;
                 updateFlags |= ActorUpdateFlags.HpTpMp;

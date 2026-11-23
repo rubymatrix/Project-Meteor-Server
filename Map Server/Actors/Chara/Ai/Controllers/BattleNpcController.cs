@@ -79,15 +79,16 @@ namespace Meteor.Map.actors.chara.ai.controllers
 
         public bool TryDeaggro()
         {
-            if (owner.hateContainer.GetMostHatedTarget() == null || !owner.aiContainer.GetTargetFind().CanTarget(owner.target as Character))
-            {
-                return true;
-            }
+            string reason = null;
+            if (owner.hateContainer.GetMostHatedTarget() == null)
+                reason = "noHate";
+            else if (!owner.aiContainer.GetTargetFind().CanTarget(owner.target as Character))
+                reason = "cannotTarget";
             else if (!owner.IsCloseToSpawn())
-            {
-                return true;
-            }
-            return false;
+                reason = "leash";
+            if (reason != null && Telemetry.On)
+                Telemetry.Emit("ai.deaggro", owner.Id, owner.target?.Id ?? 0, ("reason", reason));
+            return reason != null;
         }
 
         //If the owner isn't moving to spawn, iterate over nearby enemies and 
@@ -530,6 +531,8 @@ namespace Meteor.Map.actors.chara.ai.controllers
         {
             if (target != owner.target)
             {
+                if (Telemetry.On)
+                    Telemetry.Emit("ai.target", owner.Id, target?.Id ?? 0, ("from", owner.target?.Id ?? 0), ("rule", "topEnmity"));
                 owner.target = target;
                 owner.currentLockedTarget = target?.Id ?? Actor.INVALID_ACTORID;
                 owner.currentTarget = target?.Id ?? Actor.INVALID_ACTORID;

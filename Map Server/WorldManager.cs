@@ -1957,6 +1957,12 @@ namespace Meteor.Map
             return null;
         }
 
+        public List<Zone> GetZones()
+        {
+            lock (ZoneLock)
+                return new List<Zone>(zoneList.Values);
+        }
+
         public Zone GetZone(uint zoneId)
         {
             lock (ZoneLock)
@@ -2009,6 +2015,34 @@ namespace Meteor.Map
                 this.spawnZ  = z;
                 this.spawnRotation = rot;
             }
+        }
+
+        internal void AddZone(Zone zone)
+        {
+            lock (ZoneLock)
+            {
+                zoneList = zoneList ?? new Dictionary<uint, Zone>();
+                zoneList[zone.ZoneId] = zone;
+            }
+        }
+
+        internal void AddActorClass(ActorClass actorClass)
+        {
+            actorClasses[actorClass.actorClassId] = actorClass;
+        }
+
+        internal void AddStatusEffect(StatusEffect effect)
+        {
+            statusEffectList[effect.GetStatusEffectId()] = effect;
+        }
+
+        internal void AddBattleCommand(BattleCommand command)
+        {
+            battleCommandList[command.id] = command;
+            var key = Tuple.Create(command.job, (short)command.level);
+            if (!battleCommandIdByLevel.TryGetValue(key, out var ids))
+                battleCommandIdByLevel[key] = ids = new List<ushort>();
+            ids.Add(command.id);
         }
 
         public ActorClass GetActorClass(uint id)

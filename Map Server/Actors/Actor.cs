@@ -99,6 +99,7 @@ namespace Meteor.Map.Actors
         public Actor(uint actorId)
         {
             this.Id = actorId;
+            positionUpdates = new List<Vector3>();
         }
 
         public Actor(uint actorId, string actorName, string className, List<LuaParam> classParams)

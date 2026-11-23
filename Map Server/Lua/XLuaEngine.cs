@@ -53,8 +53,10 @@ for _, k in ipairs({
 
 -- Arguments from C#: stamp(path) gives the file's last-modified time (nil if it doesn't exist),
 -- log(text) writes to the server log, root is the scripts folder (script_path in the config),
--- roll() is the server's seeded dice in [0, 1).
-local stamp, log, root, roll = ...
+-- roll() is the server's seeded dice in [0, 1), trace(name, value) records a formula step for
+-- telemetry (it does nothing while telemetry is off).
+local stamp, log, root, roll, trace = ...
+base.trace = trace
 
 -- Scripts roll on the server's dice so a fixed seed replays them. Reseeding is the server's job.
 math.random = function(m, n)
@@ -187,9 +189,10 @@ return base,
             Action<string> log = s => Log.Debug(s);
 
             Func<double> roll = () => Dice.Shared.NextDouble();
+            Action<string, object> trace = (name, value) => Telemetry.Step(name, value);
 
             var init = env.LoadString(Bootstrap, "=meteor-bootstrap");
-            object[] parts = init.Call(stamp, log, ConfigConstants.OPTIONS_SCRIPTPATH ?? "./scripts", roll);
+            object[] parts = init.Call(stamp, log, ConfigConstants.OPTIONS_SCRIPTPATH ?? "./scripts", roll, trace);
             init.Dispose();
 
             using (var baseTable = (LuaTable)parts[0])

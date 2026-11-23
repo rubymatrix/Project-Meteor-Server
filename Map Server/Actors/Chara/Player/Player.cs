@@ -2928,61 +2928,70 @@ namespace Meteor.Map.Actors
 
         public override bool CanUse(Character target, BattleCommand skill, CommandResult error = null)
         {
+            string gate = FailedUseGate(target, skill, error);
+            if (Telemetry.On)
+                Telemetry.Emit("action.check", Id, target?.Id ?? 0, ("command", skill.id), ("verdict", gate ?? "ok"));
+            return gate == null;
+        }
+
+        // The first check the command fails, or null when it can be used.
+        private string FailedUseGate(Character target, BattleCommand skill, CommandResult error)
+        {
             if (!skill.IsValidMainTarget(this, target, error) || !IsValidTarget(target, skill.mainTarget))
             {
                 // error packet is set in IsValidTarget
-                return false;
+                return "target";
             }
 
             //Might want to do these with a BattleAction instead to be consistent with the rest of command stuff
-            if (GetHotbarTimer(skill.id) > Utils.UnixTimeStampUTC())
+            if (GetHotbarTimer(skill.id) > Utils.UnixTimeStampUTC(GameClock.Now))
             {
                 // todo: this needs confirming
                 // Please wait a moment and try again.
                 error?.SetTextId(32535);
-                return false;
+                return "recast";
             }
 
             if (Utils.XZDistance(positionX, positionZ, target.positionX, target.positionZ) > skill.range)
             {
                 // The target is too far away.
                 error?.SetTextId(32539);
-                return false;
+                return "range";
             }
 
             if (Utils.XZDistance(positionX, positionZ, target.positionX, target.positionZ) < skill.minRange)
             {
                 // The target is too close.
                 error?.SetTextId(32538);
-                return false;
+                return "minRange";
             }
 
             if (target.positionY - positionY > (skill.rangeHeight / 2))
             {
                 // The target is too far above you.
                 error?.SetTextId(32540);
-                return false;
+                return "above";
             }
 
             if (positionY - target.positionY > (skill.rangeHeight / 2))
             {
                 // The target is too far below you.
                 error?.SetTextId(32541);
-                return false;
+                return "below";
             }
 
             if (skill.CalculateMpCost(this) > GetMP())
             {
                 // You do not have enough MP.
                 error?.SetTextId(32545);
-                return false;
+                return "mp";
             }
 
             if (skill.CalculateTpCost(this) > GetTP())
             {
                 // You do not have enough TP.
                 error?.SetTextId(32546);
-                return false;
+                return "tp";
             }
 
             //Proc requirement
@@ -2990,11 +2999,11 @@ namespace Meteor.Map.Actors
             {
                 //Conditions for use are not met
                 error?.SetTextId(32556);
-                return false;
+                return "proc";
             }
 
 
-            return true;
+            return null;
         }
 
         public override void OnAttack(State state, CommandResult action, ref CommandResult error)
