@@ -2758,10 +2758,15 @@ namespace Meteor.Map.Actors
             return firstSlot;
         }
 
+        public void StartRecast(BattleCommand command)
+        {
+            UpdateHotbarTimer(command.id, command.recastTimeMs);
+        }
+
         private void UpdateHotbarTimer(uint commandId, uint recastTimeMs)
         {
             ushort slot = FindFirstCommandSlotById(commandId);
-            charaWork.parameterSave.commandSlot_recastTime[slot - charaWork.commandBorder] = Utils.UnixTimeStampUTC(DateTime.Now.AddMilliseconds(recastTimeMs));
+            charaWork.parameterSave.commandSlot_recastTime[slot - charaWork.commandBorder] = Utils.UnixTimeStampUTC(GameClock.Now.AddMilliseconds(recastTimeMs));
             var slots = new List<ushort>();
             slots.Add(slot);
             UpdateRecastTimers(slots);

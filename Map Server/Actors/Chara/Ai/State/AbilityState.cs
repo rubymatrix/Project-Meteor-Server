@@ -41,14 +41,18 @@ namespace Meteor.Map.actors.chara.ai.state
             this.target = (skill.mainTarget & ValidTarget.SelfOnly) != 0 ? owner : target;
 
             errorResult = new CommandResult(owner.Id, 32553, 0);
-            if (returnCode == 0)
-            {
-                OnStart();
-            }
-            else
+            if (returnCode != 0)
             {
                 errorResult = null;
                 interrupt = true;
+            }
+            else if (!owner.CanUse(this.target, skill, errorResult))
+            {
+                interrupt = true;
+            }
+            else
+            {
+                OnStart();
             }
         }
 
