@@ -82,7 +82,7 @@ echo Cannot copy the staticactors.bin file because it doesn't exist in data\
 
 
 echo Copying scripts folder if needed...
-xcopy scripts "%~dp0\..\Map Server\bin\Debug\scripts\" /e /d /y /s /q
+xcopy Scripts "%~dp0\..\Map Server\bin\Debug\scripts\" /e /d /y /s /q
 ) 
 
 if exist "%~dp0\..\Map Server\bin\Release" (
@@ -100,7 +100,7 @@ echo Cannot copy the staticactors.bin file because it doesn't exist in data\
 )
 
 echo Copying scripts folder if needed...
-xcopy scripts "%~dp0\..\Map Server\bin\Release\scripts\" /e /d /y /s /q
+xcopy Scripts "%~dp0\..\Map Server\bin\Release\scripts\" /e /d /y /s /q
 ) 
 
 if %foundmfolders% LSS 1 (

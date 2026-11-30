@@ -18,7 +18,7 @@ The servers target .NET 10 and build with the `dotnet` CLI on any OS.
 2. Create the database and import the schema into an empty database:
    ```bash
    mysql -u root -p -e "CREATE DATABASE ffxiv_server"
-   for f in Data/sql/*.sql; do mysql -u root -p<password> ffxiv_server < "$f"; done
+   for f in Data/Sql/*.sql; do mysql -u root -p<password> ffxiv_server < "$f"; done
    ```
 3. Build: `dotnet build Meteor.sln`. Each server's output goes to `<Server>/bin/Debug/`.
    The Map server's `scripts/` folder and `staticactors.bin` are copied there by the build.
@@ -41,8 +41,8 @@ Meshes and collision come from game data, so they stay local and are never commi
 Tests: `dotnet test "Tests/Navigation Tests"`.
 
 The Map server paths monsters, allies, pets and npcs on them. Put navgen's output (`*.nav` plus
-`manifest.json`) in `Data/navmesh/` and the collision export (`zones.json`, `<zone>/static.xcol`)
-in `Data/collision/`; the build copies them to `navmesh/` and `collision/` next to the server.
+`manifest.json`) in `Data/NavMesh/` and the collision export (`zones.json`, `<zone>/static.xcol`)
+in `Data/Collision/`; the build copies them to `navmesh/` and `collision/` next to the server.
 Both paths are set in `map_config.ini` (`[Navigation]`). A zone with no mesh still works: its
 actors walk in straight lines.
 

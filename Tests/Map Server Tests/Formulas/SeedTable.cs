@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 
 namespace Meteor.Map.Tests.Formulas
 {
-    // Rows of a seed SQL dump (Data/sql), by primary key, so tests can read the server's data
+    // Rows of a seed SQL dump (Data/Sql), by primary key, so tests can read the server's data
     // without a database.
     internal sealed class SeedTable
     {

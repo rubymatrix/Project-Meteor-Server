@@ -204,7 +204,7 @@ namespace Meteor.Map
                 }
                 catch (MySqlException e)
                 {
-                    Program.Log.Error("Item compatibility not loaded, gear counts in full for every class (apply Data/sql/gamedata_compatibility.sql): {0}", e.Message);
+                    Program.Log.Error("Item compatibility not loaded, gear counts in full for every class (apply Data/Sql/gamedata_compatibility.sql): {0}", e.Message);
                 }
                 finally
                 {
@@ -234,7 +234,7 @@ namespace Meteor.Map
                 }
                 catch (MySqlException e)
                 {
-                    Program.Log.Error("Materia not loaded, melded materia give no bonus (apply Data/sql/gamedata_items_materia.sql): {0}", e.Message);
+                    Program.Log.Error("Materia not loaded, melded materia give no bonus (apply Data/Sql/gamedata_items_materia.sql): {0}", e.Message);
                 }
                 finally
                 {

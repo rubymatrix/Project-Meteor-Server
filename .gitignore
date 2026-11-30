@@ -3,10 +3,10 @@
 /data/packets/login/login*.bin
 
 # Navmeshes and collision are built from game data (navgen); keep them local
-Data/navmesh/*
-!Data/navmesh/.gitkeep
-Data/collision/*
-!Data/collision/.gitkeep
+Data/NavMesh/*
+!Data/NavMesh/.gitkeep
+Data/Collision/*
+!Data/Collision/.gitkeep
 *.nav
 *.xcol
 

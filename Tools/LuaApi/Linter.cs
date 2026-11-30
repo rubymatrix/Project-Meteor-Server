@@ -6,7 +6,7 @@ namespace Meteor.Tools.LuaApi;
 sealed record Finding(string File, int Line, string Rule, string Message, bool Error, Edit? Fix);
 sealed record Edit(int Start, int Length, string Replacement);
 
-// Checks scripts against the list of server functions (Data/lua-api) and against what LuaJIT
+// Checks scripts against the list of server functions (Data/LuaApi) and against what LuaJIT
 // accepts. Rules:
 //  case        a server function spelled with different capitals (endEvent for EndEvent)
 //  dot-call    a server object's method called with '.', which leaves out the object itself;
@@ -29,12 +29,12 @@ sealed class Linter
     readonly HashSet<string> luaFunctions = new(StringComparer.Ordinal);
     readonly HashSet<string> luaFields = new(StringComparer.Ordinal);
     readonly Dictionary<string, List<string>> methodsByFold, membersByFold;
-    // Every script by its path under Data/scripts without ".lua" (e.g. "battle/actions"), and the
+    // Every script by its path under Data/Scripts without ".lua" (e.g. "Battle/Actions"), and the
     // same with capitals ignored, to suggest the right spelling.
     readonly HashSet<string> modules;
     readonly Dictionary<string, string> modulesByLowerCase;
 
-    // modulePaths: Every script's path under Data/scripts, with / between folders.
+    // modulePaths: Every script's path under Data/Scripts, with / between folders.
     public Linter(ApiManifest api, IEnumerable<string> allSources, IEnumerable<string> modulePaths)
     {
         this.api = api;

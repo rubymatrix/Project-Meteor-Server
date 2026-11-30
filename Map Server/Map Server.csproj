@@ -31,11 +31,11 @@
   <ItemGroup>
     <None Update="NLog.config" CopyToOutputDirectory="PreserveNewest" />
     <!-- Runtime data the map server reads from its working directory. -->
-    <None Include="..\Data\scripts\**\*" Link="scripts\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Data\Scripts\**\*" Link="scripts\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- Built from game data, so kept out of git. -->
-    <None Include="..\Data\navmesh\*.bin;..\Data\navmesh\*.nav" Link="navmesh\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\Data\navmesh\manifest.json" Link="navmesh\manifest.json" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\Data\navmesh\manifest.json')" />
-    <None Include="..\Data\collision\**\*.xcol;..\Data\collision\**\*.json" Link="collision\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Data\NavMesh\*.bin;..\Data\NavMesh\*.nav" Link="navmesh\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Data\NavMesh\manifest.json" Link="navmesh\manifest.json" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\Data\NavMesh\manifest.json')" />
+    <None Include="..\Data\Collision\**\*.xcol;..\Data\Collision\**\*.json" Link="collision\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Data\staticactors.bin" Link="staticactors.bin" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\Data\staticactors.bin')" />
   </ItemGroup>
 
