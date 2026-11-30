@@ -1,5 +1,5 @@
 --[[
-Behaviors written in Lua (ai/behaviors/<Name>.lua): Behavior.define(name, { priority, wants }).
+Behaviors written in Lua (Ai/Behaviors/<Name>.lua): Behavior.define(name, { priority, wants }).
 think(granted) runs every params.think seconds and may return the channels it wants next.
 --]]
 

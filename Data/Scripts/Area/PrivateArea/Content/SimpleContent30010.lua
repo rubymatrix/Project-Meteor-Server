@@ -1,7 +1,7 @@
 require ("Global")
 
 --[[
-The Gridania opening battle area. The fight itself is content/quest/opening.lua.
+The Gridania opening battle area. The fight itself is Content/Quest/Opening.lua.
 --]]
 
 function onCreate(starterPlayer, contentArea, director)

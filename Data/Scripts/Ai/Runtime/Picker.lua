@@ -1,5 +1,5 @@
 --[[
-Action rules: Combat asks the actor's profile what to use whenever the actor is free. Rule fields
+Action picker: Combat asks the actor's profile what to use whenever the actor is free. Rule fields
 and selectors: Data/Docs/AI-and-Content.md.
 --]]
 

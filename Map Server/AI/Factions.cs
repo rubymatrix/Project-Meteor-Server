@@ -106,7 +106,6 @@ namespace Meteor.Map.AI
             }
         }
 
-        // Same faction is always friendly. Pairs nobody related are neutral.
         public static Relation Between(int a, int b)
         {
             if (a == b)

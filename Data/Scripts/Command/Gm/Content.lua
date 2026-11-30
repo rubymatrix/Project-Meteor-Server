@@ -2,6 +2,8 @@ require("Global");
 
 --[[
 
+GM Command: !content
+
 Functions: onTrigger
 Desc:   Dev control of content (encounters, instances, world events).
 Params: list                      running content

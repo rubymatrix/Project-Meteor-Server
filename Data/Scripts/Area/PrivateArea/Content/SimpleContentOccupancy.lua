@@ -1,7 +1,7 @@
 require ("Global")
 
 --[[
-Content areas whose content scripts (content/occupancy, content/hamletdefense) do the setup.
+Content areas whose content scripts (Content/Occupancy, Content/HamletDefense) do the setup.
 --]]
 
 function onCreate(starterPlayer, contentArea, director)

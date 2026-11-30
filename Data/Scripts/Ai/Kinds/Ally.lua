@@ -1,5 +1,5 @@
 --[[
-Battle npcs on the players' side. Who they follow comes from the blackboard (bb.leader) or
+Ally kind: battle npcs on the players' side. Who they follow comes from the blackboard (bb.leader) or
 their owner; content sets it. They stay with their leader instead of roaming or leashing home.
 --]]
 return Profile.extend("Ai/Kinds/BattleNpc") {

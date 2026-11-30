@@ -6,7 +6,7 @@ function init()
 	return "/Director/Quest/QuestDirectorMan0l101";
 end
 
--- The escort itself is content/quest/QuestDirectorMan0l101.lua; this waits for its outcome.
+-- The escort itself is Content/Quest/QuestDirectorMan0l101.lua; this waits for its outcome.
 function onEventStarted(player, director, triggerName)
 	player:EndEvent();
 	local quest = player:GetQuest("Man0l1");

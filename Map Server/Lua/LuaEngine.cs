@@ -333,7 +333,7 @@ namespace Meteor.Map.lua
                 player.EndEvent();
         }
 
-        // Battle hooks in player.lua. Npcs get theirs through the AI runtime (ai/runtime).
+        // Battle hooks in player.lua. Npcs get theirs through the AI runtime (Ai/Runtime).
         public static bool CallLuaPlayerFunction(Player player, string functionName, params object[] args)
         {
             return CallLuaScriptFileFunction(ConfigConstants.OPTIONS_SCRIPTPATH + FILEPATH_PLAYER, functionName, args);

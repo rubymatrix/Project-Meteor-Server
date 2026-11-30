@@ -1,5 +1,5 @@
 --[[
-Background life: wanders, never fights.
+Ambient kind: background life that wanders and never fights.
 --]]
 return Profile.define {
     faction = "Neutral",
