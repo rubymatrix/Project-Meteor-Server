@@ -22,6 +22,7 @@ along with Project Meteor Server. If not, see <https:www.gnu.org/licenses/>.
 using System;
 using System.IO;
 using Meteor.Map.lua;
+using Meteor.Common;
 
 namespace Meteor.Map.Scripting
 {

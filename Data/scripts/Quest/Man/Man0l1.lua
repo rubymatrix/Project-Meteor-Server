@@ -286,7 +286,7 @@ function onTalk(player, quest, npc)
 			callClientFunction(player, "delegateEvent", player, quest, "processEvent600");
 			quest:StartSequence(SEQ_040);
 			player:EndEvent();
-			warpToEcho(player, 230, 5);
+			warpToPrivateArea(player, 230, 5);
 			return;
 		end
 	elseif (sequence == SEQ_040) then
@@ -470,7 +470,7 @@ function seq007_onTalk(player, quest, npc, classId)
 			saveCounter(quest, CNTR_SEQ7_MSK, 3);
 			player:EndEvent();
 			quest:UpdateENPCs();
-			warpToEcho(player, 230, 3);
+			warpToPrivateArea(player, 230, 3);
 			return true;
 		elseif (subseqMSK == 0) then
 			callClientFunction(player, "delegateEvent", player, quest, "processEvent035");
@@ -551,7 +551,7 @@ function onPush(player, quest, npc)
 			end
 			player:EndEvent();
 			quest:UpdateENPCs();
-			GetWorldManager():DoZoneChange(player, 230, nil, 0, 15, player.positionX, player.positionY, player.positionZ, player.rotation);
+			GetWorldManager():WarpToPublicArea(player);
 			return;
 		end
 	elseif (sequence == SEQ_048 or sequence == SEQ_050) then
@@ -577,7 +577,7 @@ function onPush(player, quest, npc)
 			player:EndEvent();
 			quest:NewNpcLsMsg(1);
 			quest:StartSequence(SEQ_090);
-			GetWorldManager():DoZoneChange(player, 230, nil, 0, 15, player.positionX, player.positionY, player.positionZ, player.rotation);
+			GetWorldManager():WarpToPublicArea(player);
 			return;
 		end
 	end
@@ -677,7 +677,7 @@ function onEmote(player, quest, npc, eventName)
 					callClientFunction(player, "delegateEvent", player, quest, "processEvent602");
 					player:EndEvent();
 					quest:StartSequence(SEQ_048);
-					GetWorldManager():DoZoneChange(player, 230, nil, 0, 15, player.positionX, player.positionY, player.positionZ, player.rotation);
+					GetWorldManager():WarpToPublicArea(player);
 					return;
 				else
 					callClientFunction(player, "delegateEvent", player, quest, "processEvent601_8");					
@@ -798,10 +798,10 @@ function failEscort(player, quest, duty, contentArea)
 	quest:StartSequence(SEQ_048);
 	player:SetHP(player:GetMaxHP());
 	endMan0l1Content(player, duty, contentArea);
-	GetWorldManager():DoZoneChange(player, 128, nil, 0, 15, -63.25, 33.15, 164.51, 0.8);
+	GetWorldManager():WarpToPublicArea(player, -63.25, 33.15, 164.51, 0.8);
 end
 
-function warpToEcho(player, zoneId, privateAreaType)
+function warpToPrivateArea(player, zoneId, privateAreaType)
 	GetWorldManager():DoZoneChange(player, zoneId, "PrivateAreaMasterPast", privateAreaType, 15, player.positionX, player.positionY, player.positionZ, player.rotation);
 end
 

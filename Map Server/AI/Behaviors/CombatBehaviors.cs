@@ -58,6 +58,7 @@ namespace Meteor.Map.AI.Behaviors
             {
                 if (Actor.IsEngaged() && (granted & Channels.Target) != 0)
                 {
+                    brain.EmitDeaggro("noHate");
                     brain.Disengage();
                     brain.Bb["returnHome"] = true;
                 }
@@ -295,6 +296,7 @@ namespace Meteor.Map.AI.Behaviors
             {
                 returning = true;
                 brain.Bb["returning"] = true;
+                brain.EmitDeaggro("leash");
                 brain.Disengage();
             }
             if (returning)

@@ -411,9 +411,11 @@ namespace Meteor.Map.AI
             if (Bb.Remove(Ready.BbKey) && owner.GetState() == SetActorStatePacket.MAIN_STATE_ACTIVE)
                 owner.currentMainState = SetActorStatePacket.MAIN_STATE_PASSIVE;
             bool wasEngaged = owner.aiContainer.IsEngaged();
+            var before = owner.TargetChara;
             var ok = owner.aiContainer.InternalEngage(target);
             if (ok)
             {
+                EmitTarget(before, owner.TargetChara);
                 if (owner.GetState() != SetActorStatePacket.MAIN_STATE_ACTIVE)
                     owner.ChangeState(SetActorStatePacket.MAIN_STATE_ACTIVE);
                 if (!wasEngaged)
@@ -432,11 +434,29 @@ namespace Meteor.Map.AI
                 EventBus.Raise(ActorEventType.Disengaged, owner, target);
         }
 
+        private uint emittedTarget;
+
+        private void EmitTarget(Character from, Character to)
+        {
+            uint id = to?.Id ?? 0;
+            if (!Telemetry.On || id == emittedTarget)
+                return;
+            emittedTarget = id;
+            Telemetry.Emit("ai.target", owner.Id, id, ("from", from?.Id ?? 0), ("rule", "topEnmity"));
+        }
+
+        public void EmitDeaggro(string reason)
+        {
+            if (Telemetry.On)
+                Telemetry.Emit("ai.deaggro", owner.Id, owner.target?.Id ?? 0, ("reason", reason));
+        }
+
         public override void ChangeTarget(Character target)
         {
             if (target == owner.TargetChara)
                 return;
             var old = owner.TargetChara;
+            EmitTarget(old, target);
             owner.target = target;
             owner.currentLockedTarget = target?.Id ?? Actor.INVALID_ACTORID;
             owner.currentTarget = target?.Id ?? Actor.INVALID_ACTORID;
