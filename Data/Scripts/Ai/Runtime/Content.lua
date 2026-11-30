@@ -382,7 +382,7 @@ local folders
 function Content.find(name)
     if not folders then
         folders = {}
-        local dirs = HOST:ListDirs('content')
+        local dirs = HOST:ListDirs('Content')
         for i = 0, dirs.Count - 1 do table.insert(folders, dirs[i]) end
     end
     local paths = { name, 'encounters/' .. name .. '/init', 'encounters/' .. name }
