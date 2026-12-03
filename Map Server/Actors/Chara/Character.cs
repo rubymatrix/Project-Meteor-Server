@@ -1244,6 +1244,9 @@ namespace Meteor.Map.Actors
             //Now that we know if we hit the target we can check if the combo continues
             if (this is Player)
             {
+                if (command.commandType != CommandType.AutoAttack)
+                    ((Player)this).StartRecast(command);
+
                 if (command.isCombo && hitTarget)
                     ((Player)this).SetCombos(command.comboNextCommandId);
                 //Only reset combo if the command is a spell or weaponskill, since abilities can be used between combo skills

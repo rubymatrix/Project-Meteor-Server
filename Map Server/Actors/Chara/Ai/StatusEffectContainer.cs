@@ -55,7 +55,7 @@ namespace Meteor.Map.actors.chara.ai
             CommandResultContainer resultContainer = new CommandResultContainer();
 
             //Regen/Refresh/Regain effects tick every 3 seconds
-            if ((GameClock.Now - lastTick).Seconds >= 3)
+            if ((GameClock.Now - lastTick).TotalSeconds >= 3)
             {
                 RegenTick(tick, resultContainer);
                 lastTick = GameClock.Now;
@@ -184,6 +184,8 @@ namespace Meteor.Map.actors.chara.ai
             if (se != null)
             {
                 se.SetDuration(duration);
+                se.SetTier(tier);
+                se.SetMagnitude(magnitude);
                 se.SetOwner(owner);
                 worldmasterTextId = se.GetStatusGainTextId();
             }
