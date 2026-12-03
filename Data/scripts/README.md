@@ -3,6 +3,7 @@
 The map server runs these scripts with **LuaJIT**, a fast version of Lua 5.1. Scripts can call
 the server's own objects and functions (players, NPCs, zones, ...). The full list of what they can
 call is in `Data/lua-api/manifest.json`; `Data/lua-api/meteor.d.lua` is the same list for editors.
+Building the solution writes both files; they are not in git.
 
 ## Rules
 
@@ -45,15 +46,15 @@ ones with an automatic fix):
 dotnet run --project Tools/LuaApi -- lint
 ```
 
-After changing server code that scripts use, refresh the list of server functions and commit
-`Data/lua-api`:
+`lint` reads the server code directly, so it is never out of date. To refresh `Data/lua-api` for
+your editor without a full build:
 
 ```bash
 dotnet run --project Tools/LuaApi -- manifest
 ```
 
-The automated build (CI) fails if that list is out of date or the checks above find an error.
+The automated build (CI) fails if the checks above find an error.
 `dotnet test "Tests/Map Server Tests"` loads every script and runs the script-engine tests.
 
 Editors that use lua-language-server read `.luarc.json` in this folder and can then autocomplete
-server functions.
+server functions once the solution has been built.
