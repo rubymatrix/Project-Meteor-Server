@@ -39,8 +39,8 @@ namespace Meteor.Map.Content
     enum EncounterScope { Encounter, ContentArea, World }
 
     // One scripted piece of content: a boss fight, a dungeon, a hamlet battle, a caravan run.
-    // It owns its actors, its time and its outcome. The Lua object (encounters, content) holds
-    // the phases, tasks and triggers; this side holds what the engine checks every tick.
+    // It owns its actors, its time and its outcome. The Lua object holds the phases, tasks and
+    // triggers; this side holds what the engine checks every tick.
     class Encounter
     {
         private static int nextId;

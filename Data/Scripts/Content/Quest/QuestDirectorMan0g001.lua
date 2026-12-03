@@ -1,4 +1,4 @@
 --[[
-The Gridania opening battle, director QuestDirectorMan0g001: content/quest/opening.lua with its Gridania variant.
+The Gridania opening battle, director QuestDirectorMan0g001: Content/Quest/Opening.lua with its Gridania variant.
 --]]
 return require("Content/Quest/Opening"):as("g")

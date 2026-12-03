@@ -78,7 +78,7 @@ namespace Meteor.Map.Content
             }
         }
 
-        // Starts content by name: encounters/, content/instances, content/events.
+        // Starts content by name: a module path, or a script of that name in any folder under Content/.
         public static Encounter Start(string name, string variant, Area area, Player starter = null, LuaTable opts = null)
         {
             var r = ScriptRuntime.Instance.Call("rt_content_launch", name, variant ?? "", area, starter, opts);

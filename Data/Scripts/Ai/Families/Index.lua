@@ -1,5 +1,6 @@
 --[[
-Battle npc genus id -> family profile name (ai/families/<name>.lua), from server_battlenpc_genus.
+Family index: battle npc genus id -> family profile name (Ai/Families/<Name>.lua), from
+server_battlenpc_genus.
 --]]
 return {
     [1] = 'aldgoat',

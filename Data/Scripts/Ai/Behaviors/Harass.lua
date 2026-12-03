@@ -1,5 +1,5 @@
 --[[
-A Lua behavior: a skirmisher that backs off whenever its target closes in, then returns to range.
+Harass behavior: a skirmisher that backs off whenever its target closes in, then returns to range.
 --]]
 local Harass = Behavior.define("Harass", { priority = 450, wants = { "Move" } })
 
