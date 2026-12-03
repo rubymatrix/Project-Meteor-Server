@@ -2,8 +2,8 @@ using System.Text;
 using Meteor.Tools.LuaApi;
 
 // Commands:
-//   manifest            rewrite Data/lua-api (the list of server functions scripts can use)
-//   manifest --check    fail if Data/lua-api is out of date with the server code
+//   manifest            write Data/lua-api (the list of server functions scripts can use, for
+//                       editors). Building the solution runs it; the folder is not in git.
 //   lint [paths]        report script problems; fails if any are errors
 //   fix [paths]         correct the problems that have a mechanical fix, in place
 string root = FindRoot();
@@ -23,17 +23,10 @@ switch (cmd)
     case "manifest":
     {
         var m = ManifestBuilder.Build(root);
-        string json = m.ToJson(), lua = ManifestBuilder.ToLuaLs(m);
-        if (rest.Contains("--check"))
-        {
-            bool same = File.Exists(manifestPath) && File.ReadAllText(manifestPath) == json
-                        && File.Exists(luaLsPath) && File.ReadAllText(luaLsPath) == lua;
-            Console.WriteLine(same ? "lua-api is current" : "lua-api is stale: run `dotnet run --project Tools/LuaApi -- manifest` and commit Data/lua-api");
-            return same ? 0 : 1;
-        }
         Directory.CreateDirectory(apiDir);
-        File.WriteAllText(manifestPath, json);
-        File.WriteAllText(luaLsPath, lua);
+        // Unchanged files keep their timestamps, so editors don't reload the API on every build.
+        WriteIfChanged(manifestPath, m.ToJson());
+        WriteIfChanged(luaLsPath, ManifestBuilder.ToLuaLs(m));
         Console.WriteLine($"{m.Types.Count} types, {m.Globals.Count} globals -> {Path.GetRelativePath(root, apiDir)}");
         return 0;
     }
@@ -45,7 +38,7 @@ switch (cmd)
         int ri = rest.IndexOf("--rule");
         HashSet<string>? ruleFilter = ri >= 0 && ri + 1 < rest.Count ? rest[ri + 1].Split(',').ToHashSet() : null;
         if (ri >= 0) rest.RemoveRange(ri, Math.Min(2, rest.Count - ri));
-        var api = ApiManifest.FromJson(File.ReadAllText(manifestPath));
+        var api = ManifestBuilder.Build(root);
         var allFiles = Directory.EnumerateFiles(scriptsDir, "*.lua", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal).ToList();
         var targets = rest.Where(a => !a.StartsWith("--")).ToList();
         var files = targets.Count == 0 ? allFiles : allFiles.Where(f => targets.Any(t => Path.GetFullPath(f).StartsWith(Path.GetFullPath(t), StringComparison.Ordinal))).ToList();
@@ -79,8 +72,13 @@ switch (cmd)
         return findings.Any(x => x.Error) ? 1 : 0;
     }
     default:
-        Console.Error.WriteLine("usage: LuaApi manifest [--check] | lint [--warnings] [paths] | fix [--rule r1,r2] [paths]");
+        Console.Error.WriteLine("usage: LuaApi manifest | lint [--warnings] [paths] | fix [--rule r1,r2] [paths]");
         return 2;
+}
+
+static void WriteIfChanged(string path, string text)
+{
+    if (!File.Exists(path) || File.ReadAllText(path) != text) File.WriteAllText(path, text);
 }
 
 static string FindRoot()
