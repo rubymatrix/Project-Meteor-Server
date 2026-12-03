@@ -121,7 +121,7 @@ and `!ai show|add|remove|reset` on a targeted npc.
 
 ## Data
 
-Example pools: `Data/sql/seed/seed_ai_content_examples.sql` (stand-in models). Saved campaign state:
+Example pools: `Data/Sql/Seed/seed_ai_content_examples.sql` (stand-in models). Saved campaign state:
 `server_content_state`. Lockouts: `characters_content_lockouts`.
 
 ## Limits

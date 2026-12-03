@@ -22,7 +22,7 @@ along with Project Meteor Server. If not, see <https:www.gnu.org/licenses/>.
 namespace Meteor.Map.actors.chara.npc
 {
     // Per-mob numbers kept in the battle npc modifier tables. Behavior (senses, leash, roaming,
-    // linking, scripts) is in AI profiles (Data/scripts/ai).
+    // linking, scripts) is in AI profiles (Data/Scripts/ai).
     enum MobModifier
     {
         None              = 0,
