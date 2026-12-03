@@ -1,5 +1,5 @@
 -- todo: add enums for status effects in global.lua
---require("Global")
+--require("global")
 require("BattleUtils")
 --[[
      statId - see BattleTemp.cs

@@ -20,9 +20,9 @@ static class ActionTable
 
     public static string Build(string root)
     {
-        var sqlDir = Path.Combine(root, "Data", "sql");
+        var sqlDir = Path.Combine(root, "Data", "Sql");
         var files = new List<string> { Path.Combine(sqlDir, "server_battle_commands.sql") };
-        files.AddRange(Directory.EnumerateFiles(Path.Combine(sqlDir, "seed"), "*.sql").OrderBy(f => f, StringComparer.Ordinal));
+        files.AddRange(Directory.EnumerateFiles(Path.Combine(sqlDir, "Seed"), "*.sql").OrderBy(f => f, StringComparer.Ordinal));
 
         var byId = new SortedDictionary<int, (string Name, int Class)>();
         foreach (var file in files)

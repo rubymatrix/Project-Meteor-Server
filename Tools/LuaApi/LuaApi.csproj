@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Lists the server functions scripts can use (Data/lua-api) and checks the scripts against it.
+  <!-- Lists the server functions scripts can use (Data/LuaApi) and checks the scripts against it.
        From the repository root: dotnet run with the project Tools/LuaApi and the argument
-       manifest, lint or fix. Every build rewrites Data/lua-api, which is not in git. -->
+       manifest, lint or fix. Every build rewrites Data/LuaApi, which is not in git. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>Meteor.Tools.LuaApi</RootNamespace>

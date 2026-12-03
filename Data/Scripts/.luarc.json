@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
   "runtime.version": "LuaJIT",
   "runtime.path": ["?.lua", "?"],
-  "workspace.library": ["../lua-api"],
+  "workspace.library": ["../LuaApi"],
   "workspace.checkThirdParty": false,
   "diagnostics.disable": ["lowercase-global"]
 }

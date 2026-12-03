@@ -1,4 +1,4 @@
--- Battle npc pools for the example content (Data/scripts/content/*). Models are stand-ins
+-- Battle npc pools for the example content (Data/Scripts/content/*). Models are stand-ins
 -- with class paths the client loads; swap the actor class once the real one (kobold,
 -- caravan chocobo, supply cache) has a class path.
 -- Restart the map server after applying.
