@@ -67,6 +67,8 @@ namespace Meteor.Map.DataObjects
             ////if (subPacket.gameMessage.opcode != 1)
                 //subPacket.DebugPrintSubPacket();
             subPacket.SetTargetId(id);
+            if (Telemetry.On)
+                Telemetry.Emit("packet.out", subPacket.header.sourceId, id, ("opcode", subPacket.gameMessage.opcode), ("size", subPacket.header.subpacketSize));
             if (packetSink != null)
                 packetSink.Send(subPacket);
             else

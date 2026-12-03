@@ -472,6 +472,27 @@ namespace Meteor.Map.actors.chara.ai.utils
          */
         public static void DoAction(Character caster, Character target, BattleCommand skill, CommandResult action, CommandResultContainer actionContainer = null)
         {
+            if (!Telemetry.On)
+            {
+                FinishAction(caster, target, skill, action, actionContainer);
+                return;
+            }
+
+            var steps = Telemetry.TakeSteps();
+            long id = Telemetry.Reserve();
+            int hpBefore = target?.GetHP() ?? 0;
+            using (Telemetry.Because(id))
+                FinishAction(caster, target, skill, action, actionContainer);
+            Telemetry.Emit(id, "action.result", caster.Id, target?.Id ?? 0,
+                ("command", skill?.id ?? 0), ("actionType", action.actionType.ToString()), ("hitType", action.hitType.ToString()),
+                ("amount", action.amount), ("mitigated", action.amountMitigated), ("enmity", action.enmity),
+                ("hitNum", action.hitNum), ("hitRate", action.hitRate), ("critRate", action.critRate),
+                ("parryRate", action.parryRate), ("blockRate", action.blockRate), ("resistRate", action.resistRate),
+                ("hpBefore", hpBefore), ("hpAfter", target?.GetHP() ?? 0), ("steps", steps));
+        }
+
+        private static void FinishAction(Character caster, Character target, BattleCommand skill, CommandResult action, CommandResultContainer actionContainer)
+        {
             switch (action.actionType)
             {
                 case (ActionType.Physical):
@@ -973,6 +994,9 @@ namespace Meteor.Map.actors.chara.ai.utils
                 totalBonus += Math.Max(0, (int)player.GetMod(Modifier.Exp));
 
                 byte bonusPercent = (byte)totalBonus.Min(255);
+                if (Telemetry.On)
+                    Telemetry.Emit("exp.award", player.Id, defender.Id, ("base", baseExp), ("levelGap", defender.GetLevel() - player.GetLevel()),
+                        ("partySize", partySize), ("link", (int)linkCount), ("rested", rested), ("bonusPercent", bonusPercent));
                 actionContainer?.AddEXPActions(player.AddExp(baseExp, (byte)player.GetClass(), bonusPercent));
 
                 if (rested)

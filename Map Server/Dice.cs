@@ -88,11 +88,13 @@ namespace Meteor.Map
         }
 
         // A named roll: true when a die in [0, 100) lands under percent (at or under when
-        // inclusive).
+        // inclusive). Reported as a "roll" event.
         public bool Chance(string name, double percent, uint actor = 0, uint target = 0, bool inclusive = true)
         {
             double die = NextDouble() * 100;
             bool hit = inclusive ? die <= percent : die < percent;
+            if (Telemetry.On)
+                Telemetry.Emit("roll", actor, target, ("name", name), ("percent", percent), ("die", die), ("outcome", hit), ("position", Rolls));
             return hit;
         }
 

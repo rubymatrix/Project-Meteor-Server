@@ -483,8 +483,12 @@ namespace Meteor.Map.actors.chara.ai
             if (tickMs != 0 && (tick - lastTick).TotalMilliseconds >= tickMs)
             {
                 lastTick = tick;
-                if (LuaEngine.CallLuaStatusEffectFunction(this.owner, this, "onTick", this.owner, this, resultContainer) > 0)
-                    return true;
+                long id = Telemetry.On ? Telemetry.Emit("status.tick", owner?.Id ?? 0, GetSource()?.Id ?? 0, ("id", GetStatusEffectId()), ("magnitude", magnitude)) : 0;
+                using (Telemetry.Because(id))
+                {
+                    if (LuaEngine.CallLuaStatusEffectFunction(this.owner, this, "onTick", this.owner, this, resultContainer) > 0)
+                        return true;
+                }
             }
 
             if (duration >= 0 && tick >= endTime)
