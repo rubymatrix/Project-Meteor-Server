@@ -189,8 +189,8 @@ function itemFactor(userLevel, itemLevel, broken)
     return stats.itemFactor(c, stats.SLOT_MAINHAND, { level = itemLevel })
 end
 
-function mobIsCaster(classId, spellListId)
-    return stats.mobIsCaster({ GetClass = function() return classId end, spellListId = spellListId })
+function mobIsCaster(classId)
+    return stats.mobIsCaster({ GetClass = function() return classId end })
 end
 
 -- Every function in the formulas, stats and actions tables, as "table.name".
