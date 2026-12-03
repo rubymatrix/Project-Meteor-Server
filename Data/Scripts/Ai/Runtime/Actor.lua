@@ -18,7 +18,7 @@ function Profile.define(t)
     return setmetatable(t, profileMeta)
 end
 
--- Profile.extend("kinds/battlenpc") { ... } or local P = Profile.extend("kinds/ally"); function P:onX() end
+-- Profile.extend("Ai/Kinds/BattleNpc") { ... } or local P = Profile.extend("Ai/Kinds/Ally"); function P:onX() end
 function Profile.extend(base, t)
     local p = Profile.define(t)
     p.__extends = base
@@ -373,7 +373,7 @@ function ActorObject:stop() self.cs.aiContainer.mover:Stop() end
 function ActorObject:animate(id) self.cs:PlayAnimation(id, false) end
 function ActorObject:emote(id) self.cs:PlayAnimation(id, false) end
 
--- Shows a line from this actor's display name to the encounter's participants (or near players).
+-- Sends world-master text textId to the encounter's participants, or to players within 40 of this actor.
 function ActorObject:say(textId, ...)
     local enc = self:encounter()
     local players = enc and enc.cs:ParticipantList() or HOST:PlayersNear(self.cs.CurrentArea, self.cs.positionX, self.cs.positionY, self.cs.positionZ, 40)

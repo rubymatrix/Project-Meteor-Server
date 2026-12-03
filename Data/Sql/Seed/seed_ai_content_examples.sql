@@ -1,9 +1,8 @@
--- Battle npc pools for the example content (Data/Scripts/content/*). Models are stand-ins
+-- Battle npc pools for the example content (Data/Scripts/Content/*). Models are stand-ins
 -- with class paths the client loads; swap the actor class once the real one (kobold,
 -- caravan chocobo, supply cache) has a class path.
 -- Restart the map server after applying.
 
--- (poolId, actorClassId, name, genusId, currentJob, combatSkill, combatDelay, combatDmgMult, aggroType, immunity, linkType)
 DELETE FROM server_battlenpc_pools WHERE poolId BETWEEN 9300001 AND 9300099;
 INSERT INTO server_battlenpc_pools (poolId, actorClassId, name, genusId, currentJob, combatSkill, combatDelay, combatDmgMult, aggroType, immunity, linkType) VALUES
   -- CaravanGuard

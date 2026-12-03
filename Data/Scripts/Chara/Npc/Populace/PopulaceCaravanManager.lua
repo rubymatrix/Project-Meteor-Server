@@ -30,7 +30,7 @@ function init(npc)
 end
 
 -- Serpent Sergeant Marquaile at Camp Tranquil starts a caravan escort
--- (content/caravanguard/CaravanGuardTranquil.lua) for the player who signs up.
+-- (Content/CaravanGuard/CaravanGuardTranquil.lua) for the player who signs up.
 function onEventStarted(player, npc, triggerName)
 	local GC = 3;
 	local playerGC = 1;

@@ -1,7 +1,7 @@
 require ("Global")
 
 --[[
-The Ul'dah opening battle area. The fight itself is content/quest/opening.lua.
+The Ul'dah opening battle area. The fight itself is Content/Quest/Opening.lua.
 --]]
 
 function onCreate(starterPlayer, contentArea, director)

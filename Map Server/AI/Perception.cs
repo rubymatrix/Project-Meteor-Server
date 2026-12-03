@@ -58,7 +58,7 @@ namespace Meteor.Map.AI
 
         public float MaxRange => Math.Max(Math.Max(SightRange, SoundRange), Math.Max(Math.Max(MagicRange, LowHpRange), ProximityRange));
 
-        // The old pool detection flags, for spawns with no senses in their profile.
+        // Senses from the pool's detection flags, for spawns whose profile sets none.
         public void FromDetectionType(DetectionType type)
         {
             if ((type & DetectionType.Sight) != 0) SightRange = 20;

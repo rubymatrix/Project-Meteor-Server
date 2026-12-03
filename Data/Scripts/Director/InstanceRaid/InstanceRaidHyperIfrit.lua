@@ -1,7 +1,7 @@
 require ("Global")
 
 --[[
-The Bowl of Embers director. Its fight is content/instanceraid/InstanceRaidHyperIfrit.lua.
+The Bowl of Embers director. Its fight is Content/InstanceRaid/InstanceRaidHyperIfrit.lua.
 --]]
 
 function init()

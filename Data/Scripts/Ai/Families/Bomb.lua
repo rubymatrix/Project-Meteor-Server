@@ -1,5 +1,5 @@
 --[[
-Bombs swell when hurt; below a quarter they stop, flash and burst.
+Bomb family. Below a quarter HP a bomb stops moving and plays its burst animation.
 --]]
 return Profile.define {
     onHp = {

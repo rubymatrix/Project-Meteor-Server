@@ -2,6 +2,8 @@ require("Global");
 
 --[[
 
+GM Command: !ai
+
 Functions: onTrigger
 Desc:   Shows or changes a battle npc's brain (the targeted one).
 Params: show            behaviors, channels, blackboard
