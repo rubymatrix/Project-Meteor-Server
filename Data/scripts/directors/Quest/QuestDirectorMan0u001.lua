@@ -9,9 +9,9 @@ function init()
 	return "/Director/Quest/QuestDirectorMan0u001";
 end
 
-local function isBattleOver(director)
-	local duty = director:GetDuty();
-	return duty == nil or duty:IsOver();
+local function isBattleOver(player)
+	local battle = GetContentFor(player);
+	return battle == nil or battle.IsOver;
 end
 
 function onEventStarted(player, director, triggerName)
@@ -36,13 +36,13 @@ function onEventStarted(player, director, triggerName)
 		closeTutorialWidget(player);
 		showTutorialSuccessWidget(player, 9055);
 		openTutorialWidget(player, CONTROLLER_KEYBOARD, TUTORIAL_TP);
-		while (not isBattleOver(director) and player:GetTP() < WEAPONSKILL_TP) do
+		while (not isBattleOver(player) and player:GetTP() < WEAPONSKILL_TP) do
 			wait(0.5);
 		end
 		closeTutorialWidget(player);
-		if (not isBattleOver(director)) then
+		if (not isBattleOver(player)) then
 			openTutorialWidget(player, CONTROLLER_KEYBOARD, TUTORIAL_WEAPONSKILLS);
-			while (not isBattleOver(director) and player:GetTP() >= WEAPONSKILL_TP) do
+			while (not isBattleOver(player) and player:GetTP() >= WEAPONSKILL_TP) do
 				wait(0.5);
 			end
 			closeTutorialWidget(player);
@@ -58,7 +58,7 @@ function onEventStarted(player, director, triggerName)
 		player:EndEvent();
 	end
 
-	while (not isBattleOver(director)) do
+	while (not isBattleOver(player)) do
 		wait(1);
 	end
 	wait(3);
@@ -85,7 +85,7 @@ function onEventStarted(player, director, triggerName)
 		player:EndEvent();
 		return;
 	end
-	finishSkirmish(player, quest, director:GetDuty(), player.CurrentArea);
+	finishSkirmish(player, quest, GetContentFor(player), player.CurrentArea);
 end
 
 function main()

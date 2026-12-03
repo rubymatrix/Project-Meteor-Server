@@ -2,19 +2,11 @@ require ("global")
 require ("modifiers")
 require ("quests/man/man0u1")
 
-
-POOL_TOURNEY_GLADIATOR = 8280157;
-GLADIATOR_LEVEL        = 5;
--- No round timer is known; five minutes keeps a stalled match from running forever.
-ROUND_SECONDS          = 300;
-GLADIATOR_POST         = { -170.794, 174.984, 160.326, -1.58 };
-
 function init()
 	return "/Director/Quest/QuestDirectorMan0u101";
 end
 
--- The first-round match can't be won: both sides keep 1 HP, and the player pinned at 1 HP, the round
--- running out or the gladiator gone all end it as a loss.
+-- The match itself is content/quest/QuestDirectorMan0u101.lua. Every ending is a loss.
 function onEventStarted(player, director, triggerName)
 	player:EndEvent();
 	local quest = player:GetQuest("Man0u1");
@@ -27,37 +19,17 @@ function onEventStarted(player, director, triggerName)
 		return;
 	end
 
-	local duty = director:CreateDuty(area);
-	duty:AddPlayer(player);
-	duty:SetWinOnClear(false);
-	local p = GLADIATOR_POST;
-	local gladiator = duty:SpawnEnemy(POOL_TOURNEY_GLADIATOR, GLADIATOR_LEVEL, p[1], p[2], p[3], p[4]);
-	if (gladiator ~= nil) then
-		gladiator:SetMod(modifiersGlobal.MinimumHpLock, 1);
+	local match = StartContent("QuestDirectorMan0u101", "", area, player, { director = director, quest = quest });
+	if (match == nil) then
+		return;
 	end
-	player:SetMod(modifiersGlobal.MinimumHpLock, 1);
-	duty:Start();
-	if (gladiator ~= nil) then
-		gladiator.hateContainer:AddBaseHate(player);
-		gladiator:Engage(player);
-	end
-
-	local elapsed = 0;
-	while (duty:IsRunning() and player.CurrentArea == area) do
+	while (match.IsRunning and player.CurrentArea == area) do
 		wait(1);
-		elapsed = elapsed + 1;
-		if (player:GetHP() <= 1 or elapsed >= ROUND_SECONDS or gladiator == nil or gladiator:IsDead()) then
-			break;
-		end
-	end
-	if (gladiator ~= nil and not gladiator:IsDead()) then
-		gladiator:Disengage(0);
-		gladiator:ChangeState(0);
 	end
 
 	if (player.CurrentArea ~= area) then
 		player:SetMod(modifiersGlobal.MinimumHpLock, 0);
-		duty:End();
+		match:Close();
 		return;
 	end
 
@@ -72,10 +44,10 @@ function onEventStarted(player, director, triggerName)
 	if (quest == nil or quest:GetSequence() ~= SEQ_015) then
 		player:SetMod(modifiersGlobal.MinimumHpLock, 0);
 		player:EndEvent();
-		duty:End();
+		match:Close();
 		return;
 	end
-	finishColiseumMatch(player, quest, duty, area);
+	finishColiseumMatch(player, quest, match, area);
 end
 
 function main()

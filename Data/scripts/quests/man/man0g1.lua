@@ -841,7 +841,7 @@ function endMan0g1Content(player, duty, contentArea)
 	player:SetMod(modifiersGlobal.MinimumHpLock, 0);
 	player:EndEvent();
 	if (duty ~= nil) then
-		duty:End();
+		duty:Close();
 	end
 	if (contentArea ~= nil) then
 		pcall(function() contentArea:ContentFinished(); end);
