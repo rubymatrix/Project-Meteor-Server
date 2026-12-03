@@ -23,6 +23,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using XLua;
+using Meteor.Common;
 
 namespace Meteor.Map.lua
 {
@@ -58,7 +59,7 @@ for _, k in ipairs({
 local stamp, log, root, roll, trace = ...
 base.trace = trace
 
--- Scripts roll on the server's dice so a fixed seed replays them. Reseeding is the server's job.
+-- Scripts roll on the server's dice so a fixed seed repeats them. Reseeding is the server's job.
 math.random = function(m, n)
     local r = roll()
     if m == nil then return r end
