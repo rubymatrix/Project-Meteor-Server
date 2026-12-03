@@ -178,7 +178,6 @@ namespace Meteor.Map.actors.chara.ai
             return target != null && hateList.ContainsKey(target);
         }
 
-        // Drops entries for actors that died, left the area or are no longer valid foes.
         public void Prune(Character self)
         {
             foreach (var c in hateList.Keys.ToList())

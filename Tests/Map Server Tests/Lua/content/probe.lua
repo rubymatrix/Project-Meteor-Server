@@ -1,4 +1,6 @@
--- Test content: phases, waits, triggers, counters, objectives, profiles and hazards.
+--[[
+Probe test content: phases, waits, triggers, counters, objectives, profiles and hazards.
+--]]
 local Probe = Encounter.define("probe")
 
 Probe:variant("two", { hits = 2 })

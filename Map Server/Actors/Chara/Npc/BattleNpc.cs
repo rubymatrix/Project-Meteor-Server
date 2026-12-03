@@ -421,13 +421,13 @@ namespace Meteor.Map.Actors
         {
             FlushPendingEnmityClear();
             RefreshEnmityIndicator(tick);
+            // Attach on the first update, so pool, genus and content are already set.
             if (!attached && !deferAttach)
                 AttachBrain();
             this.aiContainer.Update(tick);
             this.statusEffects.Update(tick);
         }
 
-        // Resolves the profile on the first update, so pool, genus and content are already set.
         public void AttachBrain(object profile = null, XLua.LuaTable overrides = null)
         {
             attached = true;

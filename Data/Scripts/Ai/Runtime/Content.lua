@@ -52,7 +52,7 @@ end
 Route = {}
 local RouteMeta = { __index = Route, __host = function(r) return { points = r.raw } end }
 
--- routes/<name>.lua returns { points = { { x, y, z, name = , tag = , wait = }, ... } }
+-- Routes/<Name>.lua returns { points = { { x, y, z, name = , tag = , wait = }, ... } }
 function Route.load(name)
     local t = use('Routes/' .. name)
     if not t then
@@ -521,7 +521,7 @@ end
 
 -- Campaigns ---------------------------------------------------------------------------------------
 --[[
-Long-lived content that survives restarts (content/campaigns/<name>.lua). self.saved is
+Long-lived content that survives restarts (Content/Campaigns/<Name>.lua). self.saved is
 written to the database by self:save(). cycle({ { "supply", hours }, { "combat", hours } })
 moves through stages on wall time and calls self:on<Stage>Stage() when one starts.
 --]]
@@ -607,7 +607,7 @@ end
 
 -- Zone scripts -------------------------------------------------------------------------------------
 --[[
-content/zones/<zoneName>.lua: gets every event in the zone nobody handled, and onLoad(area).
+Content/Zones/<ZoneName>.lua: gets every event in the zone nobody handled, and onLoad(area).
 --]]
 
 ZoneScriptBase = class(Object)

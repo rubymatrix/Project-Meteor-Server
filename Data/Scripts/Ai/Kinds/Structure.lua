@@ -1,5 +1,5 @@
 --[[
-Things that can be attacked but never act: supply caches, barricades, gates.
+Structure kind: things that can be attacked but never act: supply caches, barricades, gates.
 --]]
 return Profile.define {
     tags = { "structure" },

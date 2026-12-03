@@ -6,7 +6,7 @@ function init()
 	return "/Director/Quest/QuestDirectorMan0u101";
 end
 
--- The match itself is content/quest/QuestDirectorMan0u101.lua. Every ending is a loss.
+-- The match itself is Content/Quest/QuestDirectorMan0u101.lua. Every ending is a loss.
 function onEventStarted(player, director, triggerName)
 	player:EndEvent();
 	local quest = player:GetQuest("Man0u1");
