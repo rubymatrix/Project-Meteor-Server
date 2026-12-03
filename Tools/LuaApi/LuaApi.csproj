@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Lists the server functions scripts can use (Data/lua-api) and checks the scripts against it.
        From the repository root: dotnet run with the project Tools/LuaApi and the argument
-       manifest, lint or fix. -->
+       manifest, lint or fix. Every build rewrites Data/lua-api, which is not in git. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>Meteor.Tools.LuaApi</RootNamespace>
@@ -15,4 +15,13 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Map Server\Map Server.csproj" />
   </ItemGroup>
+
+  <!-- Reruns only when the server code it reads has changed. Set MeteorLuaApi=false to skip. -->
+  <Target Name="WriteLuaApi" AfterTargets="Build"
+          Condition="'$(MeteorLuaApi)' != 'false' And '$(DesignTimeBuild)' != 'true'"
+          Inputs="$(TargetPath);$(OutDir)Map Server.dll;$(MSBuildThisFileDirectory)../../Map Server/Lua/LuaEngine.cs"
+          Outputs="$(IntermediateOutputPath)lua-api.stamp">
+    <Exec Command="dotnet &quot;$(TargetPath)&quot; manifest" WorkingDirectory="$(MSBuildThisFileDirectory)../.." />
+    <Touch Files="$(IntermediateOutputPath)lua-api.stamp" AlwaysCreate="true" />
+  </Target>
 </Project>

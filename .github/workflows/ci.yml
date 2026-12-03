@@ -87,11 +87,7 @@ jobs:
       - name: Build
         run: dotnet build Meteor.sln -c Debug
 
-      # These two checks give the same answer everywhere, so they run on one platform only.
-      - name: Lua API manifest is current
-        if: matrix.rid == 'linux-x64'
-        run: dotnet run --project Tools/LuaApi --no-build -- manifest --check
-
+      # Gives the same answer everywhere, so it runs on one platform only.
       - name: Script lint
         if: matrix.rid == 'linux-x64'
         run: dotnet run --project Tools/LuaApi --no-build -- lint
