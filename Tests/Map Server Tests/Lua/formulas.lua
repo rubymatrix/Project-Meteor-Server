@@ -1,6 +1,6 @@
 -- Entry points for the formula tests: battle/stats.lua called with plain numbers.
 
-require("battle/stats")
+require("Battle/Stats")
 
 local M = modifiersGlobal
 
@@ -43,7 +43,7 @@ function levelAdjust(userLevel, itemLevel) return stats.levelAdjust(userLevel, i
 
 function mobHp(level, genusId) return stats.mobHp(level, stats.mobFamilyHpMult(genusId)) end
 
-require("battle/formulas")
+require("Battle/Formulas")
 
 -- A level-typical character for the damage formulas: every attribute, attack, accuracy and DEF at
 -- the class baseline, and for a player one main-hand weapon of the given Damage and delay.
@@ -170,7 +170,7 @@ function compatibility(value)
     return stats.compatibility(c, d)
 end
 
-require("battle/actions")
+require("Battle/Actions")
 
 function basePotencyScale(bp) return actions.basePotencyScale({ basePotency = bp }) end
 

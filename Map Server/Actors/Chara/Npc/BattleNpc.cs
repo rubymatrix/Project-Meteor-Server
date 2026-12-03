@@ -89,8 +89,8 @@ namespace Meteor.Map.Actors
         private MonsterParty monsterParty;
         private bool attached;
 
-        // Which kind profile (ai/kinds/<kind>.lua) the brain starts from.
-        public virtual string Kind => "battlenpc";
+        // Which kind profile (Ai/Kinds/<Kind>.lua) the brain starts from.
+        public virtual string Kind => "BattleNpc";
 
         public BattleNpc(int actorNumber, ActorClass actorClass, string uniqueId, Area spawnedArea, float posX, float posY, float posZ, float rot,
             ushort actorState, uint animationId, string customDisplayName)

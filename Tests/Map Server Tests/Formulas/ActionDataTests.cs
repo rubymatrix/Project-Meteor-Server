@@ -84,10 +84,12 @@ namespace Meteor.Map.Tests.Formulas
         [Fact]
         public void PlayerActionsHaveScripts()
         {
-            var scripts = new[] { "ability", "weaponskill", "magic" }
-                .SelectMany(d => Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "scripts", "commands", d), "*.lua"))
-                .Select(Path.GetFileNameWithoutExtension).ToHashSet();
-            var missing = commands.Value.Rows.Where(kv => kv.Key >= 27000 && !scripts.Contains(kv.Value["name"])).Select(kv => kv.Value["name"]).ToHashSet();
+            // Scripts are PascalCase (AegisBoon.lua), the sheet snake_case (aegis_boon).
+            static string Key(string name) => name.Replace("_", "").ToLowerInvariant();
+            var scripts = new[] { "Ability", "WeaponSkill", "Magic" }
+                .SelectMany(d => Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "scripts", "Command", d), "*.lua"))
+                .Select(f => Key(Path.GetFileNameWithoutExtension(f))).ToHashSet();
+            var missing = commands.Value.Rows.Where(kv => kv.Key >= 27000 && !scripts.Contains(Key(kv.Value["name"]))).Select(kv => kv.Value["name"]).ToHashSet();
             Assert.True(missing.SetEquals(ScriptMissing),
                 $"Player actions with no script: now {string.Join(", ", missing.OrderBy(x => x))}; known {string.Join(", ", ScriptMissing.OrderBy(x => x))}. Update ScriptMissing.");
         }
