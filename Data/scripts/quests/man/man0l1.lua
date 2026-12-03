@@ -331,7 +331,7 @@ function onTalk(player, quest, npc)
 				callClientFunction(player, "delegateEvent", player, quest, "processEvent615");
 				quest:StartSequence(SEQ_065);
 				player:EndEvent();
-				GetWorldManager():WarpToPublicArea(player, -42.0, 37.678, 155.694, -1.25);
+				GetWorldManager():DoZoneChange(player, 128, nil, 0, 15, -42.0, 37.678, 155.694, -1.25);
 				return;
 			else
 				callClientFunction(player, "delegateEvent", player, quest, "processEvent605_2");					
@@ -779,7 +779,7 @@ function endMan0l1Content(player, duty, contentArea)
 	player:SetMod(modifiersGlobal.MinimumHpLock, 0);
 	player:EndEvent();
 	if (duty ~= nil) then
-		duty:End();
+		duty:Close();
 	end
 	if (contentArea ~= nil) then
 		pcall(function() contentArea:ContentFinished(); end);

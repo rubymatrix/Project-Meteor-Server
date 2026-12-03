@@ -333,7 +333,7 @@ function finishDeckBattle(player, quest, duty, contentArea)
 	endTutorialMode(player);
 	player:EndEvent();
 	if (duty ~= nil) then
-		duty:End();
+		duty:Close();
 	end
 	if (contentArea ~= nil) then
 		contentArea:ContentFinished();
