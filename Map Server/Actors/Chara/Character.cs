@@ -36,18 +36,11 @@ using Meteor.Map.packets.send.actor.battle;
 using Meteor.Map.actors.chara.ai.state;
 using Meteor.Map.actors.chara.ai.utils;
 using Meteor.Map.actors.chara.npc;
+using Meteor.Map.AI;
+using Meteor.Map.Content;
 
 namespace Meteor.Map.Actors
 {
-    // Which Character types am I friendly with
-    enum CharacterTargetingAllegiance
-    {
-        // Friendly to BattleNpcs
-        BattleNpcs,
-        // Friendly to Players
-        Player
-    }
-
     enum DamageTakenType
     {
         None,
@@ -135,7 +128,15 @@ namespace Meteor.Map.Actors
         public AIContainer aiContainer;
         public StatusEffectContainer statusEffects;
 
-        public CharacterTargetingAllegiance allegiance;
+        // AI: faction, tags, owning content and owner (pets, trusts). See Meteor.Map.AI.
+        public int factionId = Factions.Neutral;
+        public readonly HashSet<string> tags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public Encounter content;
+        public Character ownerChara;
+        public bool deferAttach;
+        public HateContainer hateContainer;
+        public Perception perception;
+        public float spawnRotation;
 
         public Pet pet;
 
@@ -176,7 +177,18 @@ namespace Meteor.Map.Actors
             spawnX = positionX;
             spawnY = positionY;
             spawnZ = positionZ;
+            perception = new Perception(this);
         }
+
+        public Brain Brain => aiContainer?.GetController<Brain>();
+
+        public Character TargetChara => target as Character;
+
+        public bool HasTag(string tag) => tag != null && tags.Contains(tag);
+
+        public bool IsHostileTo(Character other) => Factions.IsHostile(this, other);
+
+        public bool IsFriendlyTo(Character other) => Factions.IsFriendly(this, other);
 
         public SubPacket CreateAppearancePacket()
         {
@@ -411,8 +423,6 @@ namespace Meteor.Map.Actors
 
         public virtual void OnPath(Vector3 point)
         {
-            //lua.LuaEngine.CallLuaBattleFunction(this, "onPath", this, point);
-
             updateFlags |= ActorUpdateFlags.Position;
             this.isAtSpawn = false;
         }
@@ -685,19 +695,46 @@ namespace Meteor.Map.Actors
             // dont wanna die ded, don't want to send update if hp isn't actually changed
             if (IsAlive() && hp != 0)
             {
-                // todo: +/- hp and die
-                // todo: battlenpcs probably have way more hp?
+                int beforePct = GetHPP();
                 var addHp = charaWork.parameterSave.hp[0] + hp;
                 addHp = addHp.Clamp((short)GetMod((uint)Modifier.MinimumHpLock), charaWork.parameterSave.hpMax[0]);
                 if (Telemetry.On)
                     Telemetry.Emit("hp.change", Id, 0, ("delta", addHp - charaWork.parameterSave.hp[0]), ("asked", hp), ("value", addHp), ("max", charaWork.parameterSave.hpMax[0]));
+                int change = addHp - charaWork.parameterSave.hp[0];
                 charaWork.parameterSave.hp[0] = (short)addHp;
 
                 updateFlags |= ActorUpdateFlags.HpTpMp;
 
+                if (change > 0)
+                    EventBus.Raise(new ActorEvent(ActorEventType.Healed, this, actingCharacter) { Amount = change });
+                RaiseHpCrossed(beforePct, GetHPP());
+
                 if (charaWork.parameterSave.hp[0] < 1)
                     Die(Program.Tick, resultContainer);
             }
+        }
+
+        // Who is acting while a battle command resolves, so heals and damage know their source.
+        [ThreadStatic] public static Character actingCharacter;
+
+        public readonly SortedSet<int> hpThresholds = new SortedSet<int>();
+
+        private void RaiseHpCrossed(int before, int after)
+        {
+            if (before == after || hpThresholds.Count == 0)
+                return;
+            foreach (int t in hpThresholds)
+            {
+                if (before > t && after <= t)
+                    EventBus.Raise(new ActorEvent(ActorEventType.HpCrossed, this) { Amount = t, Name = "down" });
+                else if (before <= t && after > t)
+                    EventBus.Raise(new ActorEvent(ActorEventType.HpCrossed, this) { Amount = t, Name = "up" });
+            }
+        }
+
+        public void WatchHp(int percent)
+        {
+            hpThresholds.Add(percent);
         }
 
         public short GetClass()
@@ -986,6 +1023,8 @@ namespace Meteor.Map.Actors
             }
 
             statusEffects.CallLuaFunctionByFlag((uint)StatusEffectFlags.ActivateOnDamageTaken, "onDamageTaken", attacker, this, skill, action, actionContainer);
+            if (action.hitType != HitType.Miss && action.hitType != HitType.Evade)
+                EventBus.Raise(new ActorEvent(ActorEventType.Damaged, this, attacker) { Amount = action.amount, ActionId = skill?.id ?? 0 });
 
             AddTP(TpGain.FromDamageTaken(IsMonster(), GetLevel(), (int)GetMaxHP(), (int)action.amount));
         }
@@ -1194,7 +1233,21 @@ namespace Meteor.Map.Actors
         {
             //List<BattleAction> actions = new List<BattleAction>();
             CommandResultContainer actions = new CommandResultContainer();
+            var previousActor = actingCharacter;
+            actingCharacter = this;
+            try
+            {
+                DoBattleCommandFor(command, folder, actions);
+            }
+            finally
+            {
+                actingCharacter = previousActor;
+            }
+            EventBus.Raise(new ActorEvent(ActorEventType.ActionDone, this, command.targetFind.GetMainTarget()) { ActionId = command.id });
+        }
 
+        private void DoBattleCommandFor(BattleCommand command, string folder, CommandResultContainer actions)
+        {
             var targets = command.targetFind.GetTargets();
             bool hitTarget = false;
 

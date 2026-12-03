@@ -205,7 +205,7 @@ namespace Meteor.Map.actors.chara.ai.state
         // The first check an auto-attack fails, or null when it can swing.
         private string FailedAttackGate()
         {
-            if (!owner.isAutoAttackEnabled || target.allegiance == owner.allegiance)
+            if (!owner.isAutoAttackEnabled || Meteor.Map.AI.Factions.IsFriendly(target, owner))
             {
                 return "autoAttackOffOrSameSide";
             }
@@ -215,11 +215,6 @@ namespace Meteor.Map.actors.chara.ai.state
                 return "noTarget";
             }
 
-            if (owner is Ally ally && target is BattleNpc foe && !(foe is Ally) && ally.GetLeader() is Player leader
-                && !foe.hateContainer.HasHateForTarget(leader))
-            {
-                return "allyLeaderNoHate";
-            }
             // todo: shouldnt need to check if owner is dead since all states would be cleared
             if (owner.IsDead() || target.IsDead())
             {
