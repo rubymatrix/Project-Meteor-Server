@@ -73,6 +73,13 @@ sealed class Linter
                 if (t[i + 2].Is("function")) luaFunctions.Add(t[i].Text);
                 if (isField) luaFields.Add(t[i].Text);
             }
+            // An __index handler serves fields by name: `if k == 'bb' then ... end`.
+            else if (t[i].Kind == TokKind.Name && t[i + 1].Is("==") && t[i + 2].Kind == TokKind.String)
+            {
+                string key = LuaLexer.Unquote(t[i + 2]);
+                if (key.Length > 0 && (char.IsLetter(key[0]) || key[0] == '_') && key.All(c => char.IsLetterOrDigit(c) || c == '_'))
+                    luaFields.Add(key);
+            }
         }
     }
 

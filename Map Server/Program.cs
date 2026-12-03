@@ -29,7 +29,7 @@ namespace Meteor.Map
 {
     class Program
     {
-        public static Logger Log;
+        public static Logger Log = LogManager.GetLogger("Meteor.Map.Program");
         public static Server Server;
         public static DateTime LastTick = DateTime.Now;
         public static DateTime Tick = DateTime.Now;
