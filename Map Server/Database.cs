@@ -42,7 +42,7 @@ using System.Security.Cryptography;
 namespace Meteor.Map
 {
 
-    class Database
+    partial class Database
     {
 
         public static uint GetUserIdFromSession(String sessionId)
