@@ -79,6 +79,7 @@ namespace Meteor.Map
                 Server = new Server();
                 Tick = GameClock.Now;
                 Server.StartServer();
+                admin.AdminServer.Start();
 
                 while (startServer)
                 {
