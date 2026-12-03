@@ -96,7 +96,7 @@ local function newEnv()
     env._G = env
     local loaded = {}
     env.package = { loaded = loaded, path = root .. '/?;' .. root .. '/?.lua' }
-    -- require('battle.actions') loads <root>/battle/actions or <root>/battle/actions.lua.
+    -- require('Battle.Actions') loads <root>/Battle/Actions or <root>/Battle/Actions.lua.
     -- The file runs with the requiring script's globals, so what it defines becomes part of that
     -- script, and it runs only once per script.
     env.require = function(name)

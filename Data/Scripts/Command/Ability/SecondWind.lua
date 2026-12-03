@@ -1,7 +1,7 @@
 require("Global");
 require("Modifiers");
 require("Utils")
---require("Ability");
+--require("ability");
 
 function onAbilityPrepare(caster, target, ability)
     return 0;

@@ -2,7 +2,7 @@
 
 The map server runs these scripts with **LuaJIT**, a fast version of Lua 5.1. Scripts can call
 the server's own objects and functions (players, NPCs, zones, ...). The full list of what they can
-call is in `Data/lua-api/manifest.json`; `Data/lua-api/meteor.d.lua` is the same list for editors.
+call is in `Data/LuaApi/manifest.json`; `Data/LuaApi/meteor.d.lua` is the same list for editors.
 Building the solution writes both files; they are not in git.
 
 ## Rules
@@ -46,7 +46,7 @@ ones with an automatic fix):
 dotnet run --project Tools/LuaApi -- lint
 ```
 
-`lint` reads the server code directly, so it is never out of date. To refresh `Data/lua-api` for
+`lint` reads the server code directly, so it is never out of date. To refresh `Data/LuaApi` for
 your editor without a full build:
 
 ```bash

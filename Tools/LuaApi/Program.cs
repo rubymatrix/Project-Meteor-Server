@@ -2,16 +2,16 @@ using System.Text;
 using Meteor.Tools.LuaApi;
 
 // Commands:
-//   manifest            write Data/lua-api (the list of server functions scripts can use, for
+//   manifest            write Data/LuaApi (the list of server functions scripts can use, for
 //                       editors). Building the solution runs it; the folder is not in git.
 //   lint [paths]        report script problems; fails if any are errors
 //   fix [paths]         correct the problems that have a mechanical fix, in place
-//   actions [--check]   rewrite Data/scripts/ai/actions.lua (battle command ids by name)
+//   actions [--check]   rewrite Data/Scripts/Ai/Actions.lua (battle command ids by name)
 string root = FindRoot();
-string apiDir = Path.Combine(root, "Data", "lua-api");
+string apiDir = Path.Combine(root, "Data", "LuaApi");
 string manifestPath = Path.Combine(apiDir, "manifest.json");
 string luaLsPath = Path.Combine(apiDir, "meteor.d.lua");
-string scriptsDir = Path.Combine(root, "Data", "scripts");
+string scriptsDir = Path.Combine(root, "Data", "Scripts");
 // Some scripts have non-ASCII bytes in comments. Reading and writing them as Latin-1 keeps every
 // byte exactly as it was.
 var bytes = Encoding.Latin1;
@@ -33,7 +33,7 @@ switch (cmd)
     }
     case "actions":
     {
-        string path = Path.Combine(scriptsDir, "ai", "actions.lua");
+        string path = Path.Combine(scriptsDir, "Ai", "Actions.lua");
         string lua = ActionTable.Build(root);
         if (rest.Contains("--check"))
         {

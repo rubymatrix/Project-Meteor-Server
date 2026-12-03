@@ -288,7 +288,7 @@ weaponskills, spells and abilities give none.
   its own table.
 - <a id="cl-compat"></a>**CL-COMPAT**: the client `compatibility` sheet (219 rows, one column per class id),
   read by client Lua `itemBaseClass_common.getItemCompatibilityData` as value / 100. Shipped as
-  `Data/sql/gamedata_compatibility.sql` (Shaelou, 2021); its 119 item rows (1001+) match the sheet.
+  `Data/Sql/gamedata_compatibility.sql` (Shaelou, 2021); its 119 item rows (1001+) match the sheet.
 - <a id="cl-command"></a>**CL-COMMAND**: the 1.23b client `command` sheet (build 2012.09.19.0001) as XIVLegacy decoded
   it (`xivl-client-data`, `derived/command_battle_params.csv`): level, TP, MP per mille, cast and
   recast per action. Our copy for the tests is `Tests/Map Server Tests/Data/actions.csv`, built by
@@ -298,21 +298,21 @@ weaponskills, spells and abilities give none.
 
 ### Community data
 
-- <a id="sh-materia"></a>**SH-MATERIA**: `Data/sql/gamedata_items_materia.sql`, from Shaelou's
+- <a id="sh-materia"></a>**SH-MATERIA**: `Data/Sql/gamedata_items_materia.sql`, from Shaelou's
   `feature_attribute_point_allotment` branch (Bitbucket, 2021). Catalog ids, icons and names match
   the item sheet for all 65 types; the bonus values still need a check against the client's
   materia sheet.
 
 ### Our code
 
-- <a id="code-rates"></a>**CODE-RATES**: `Data/scripts/battle/formulas.lua`: the bases, slopes and clamps of `hitRate`,
+- <a id="code-rates"></a>**CODE-RATES**: `Data/Scripts/battle/formulas.lua`: the bases, slopes and clamps of `hitRate`,
   `critRate`, `critMultiplier`, `parryRate`, `blockRate` and `blockReduction`. Chosen to sit inside
   the captured counts and player tests; no source fixes them. Tests check the shape (bounds, slopes,
   which side wins), not the numbers. Also `actions.basePotencyScale`.
-- <a id="code-stats"></a>**CODE-STATS**: `Data/scripts/battle/stats.lua`: the HP, MP, attack, DEF and weapon Damage
+- <a id="code-stats"></a>**CODE-STATS**: `Data/Scripts/battle/stats.lua`: the HP, MP, attack, DEF and weapon Damage
   curves between the sourced anchors, monster MP and the caster ×5. Tests check that nothing falls
   as a level is gained.
-- <a id="code-enmity"></a>**CODE-ENMITY**: `Data/scripts/battle/actions.lua` `enmityScale`: Antagonize ×1.5 (×1.65 at
+- <a id="code-enmity"></a>**CODE-ENMITY**: `Data/Scripts/battle/actions.lua` `enmityScale`: Antagonize ×1.5 (×1.65 at
   tier 2), Sentinel ×1.2. No source recorded.
 
 - <a id="code-exp"></a>**CODE-EXP**: `Map Server/Actors/Chara/Ai/Utils/BattleUtils.cs`: `BASEEXP` and `GetBaseEXP`,
