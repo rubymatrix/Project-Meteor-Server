@@ -39,7 +39,9 @@ jobs:
     needs: stack-top
     if: needs.stack-top.outputs.build == 'true'
     name: ${{ matrix.rid }}
-    runs-on: ${{ matrix.os }}
+    # A repository can send its Apple silicon build to its own runner by setting OSX_ARM64_RUNNER to a
+    # JSON list of runner labels. Pull requests from forks always use GitHub's runners.
+    runs-on: ${{ matrix.rid == 'osx-arm64' && vars.OSX_ARM64_RUNNER != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON(vars.OSX_ARM64_RUNNER) || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
