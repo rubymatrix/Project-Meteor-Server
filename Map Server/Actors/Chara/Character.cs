@@ -953,20 +953,12 @@ namespace Meteor.Map.Actors
             if (action.commandType == CommandType.AutoAttack && action.hitType != HitType.Miss)
             {
                 if (IsMonster())
-                    AddTP(300);
+                    AddTP(TpGain.MonsterSwing);
                 else
                 {
-                    // round(100 x delay x (1 + Store TP / 1000)) per swing, split across the weapon's own
-                    // hits (fists hit twice). Extra hits beyond those add half a swing each.
-                    double weaponDelay = GetMod(Modifier.Delay) / 1000.0;
-                    var storeTPPercent = 1 + (GetMod(Modifier.StoreTp) * 0.001);
-                    int roundTP = (int)Math.Round(weaponDelay * 100 * storeTPPercent, MidpointRounding.AwayFromZero);
-                    int baseHits = Math.Max(1, this is Player player ? player.GetWeaponBaseHits() : 1);
-                    int hitNum = Math.Max(1, (int)action.hitNum);
-                    if (hitNum <= baseHits)
-                        AddTP(roundTP * hitNum / baseHits - roundTP * (hitNum - 1) / baseHits);
-                    else
-                        AddTP((int)Math.Round(roundTP * 0.5, MidpointRounding.AwayFromZero));
+                    int swing = TpGain.PlayerSwing(GetMod(Modifier.Delay) / 1000.0, (int)GetMod(Modifier.StoreTp));
+                    int baseHits = this is Player player ? player.GetWeaponBaseHits() : 1;
+                    AddTP(TpGain.ForHit(swing, (int)action.hitNum, baseHits));
                 }
             }
         }
@@ -988,12 +980,7 @@ namespace Meteor.Map.Actors
 
             statusEffects.CallLuaFunctionByFlag((uint)StatusEffectFlags.ActivateOnDamageTaken, "onDamageTaken", attacker, this, skill, action, actionContainer);
 
-            // TP from damage taken: ceil(damage x k). Players: k falls with level, 4.5 e^(-0.065 level).
-            // Monsters: k is about 1600 / max HP.
-            double tpModifier = IsMonster()
-                ? 1600.0 / Math.Max(1, (int)GetMaxHP())
-                : 4.5 * Math.Exp(-0.065 * GetLevel());
-            AddTP((int)Math.Ceiling(tpModifier * action.amount));
+            AddTP(TpGain.FromDamageTaken(IsMonster(), GetLevel(), (int)GetMaxHP(), (int)action.amount));
         }
 
         public UInt64 GetTempVar(string name)
