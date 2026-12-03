@@ -14,6 +14,7 @@ namespace Meteor.Map.Tests.Formulas
         {
             ["actions.setPhysicalRates"] = "fills a CommandResult; mechanism test (M3)",
             ["actions.autoAttack"] = "runs DoAction on a CommandResult; mechanism test (M3)",
+            ["actions.monsterMove"] = "fills a CommandResult for a mob move; mechanism test (M3)",
             ["stats.gearTotals"] = "reads equipment and item data objects; mechanism test (M3)",
             ["stats.addMateria"] = "reads item data objects; mechanism test (M3)",
             ["stats.materiaItemId"] = "lookup used by addMateria",

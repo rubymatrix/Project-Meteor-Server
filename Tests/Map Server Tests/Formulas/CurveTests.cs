@@ -50,15 +50,16 @@ namespace Meteor.Map.Tests.Formulas
         }
 
         [Theory]
-        [InlineData(22, 0, true)]
-        [InlineData(23, 0, true)]
-        [InlineData(0, 3, true)]
-        [InlineData(0, 0, false)]
-        [InlineData(3, 0, false)]
-        public void WhoIsACaster(int classId, int spellList, bool expected)
+        [InlineData(22, true)]
+        [InlineData(23, true)]
+        [InlineData(26, true)]
+        [InlineData(27, true)]
+        [InlineData(0, false)]
+        [InlineData(3, false)]
+        public void WhoIsACaster(int classId, bool expected)
         {
-            bool got = lua.One("mobIsCaster", classId, spellList) != 0;
-            Assert.True(got == expected, Sources.Cite("CODE-STATS", $"class {classId} spell list {spellList}: {got}"));
+            bool got = lua.One("mobIsCaster", classId) != 0;
+            Assert.True(got == expected, Sources.Cite("CODE-STATS", $"class {classId}: {got}"));
         }
 
         [Fact]
