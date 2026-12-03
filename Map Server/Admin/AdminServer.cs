@@ -984,7 +984,7 @@ namespace Meteor.Map.admin
             string dir = ConfigConstants.OPTIONS_SCRIPTPATH + "/__admin";
             Directory.CreateDirectory(dir);
             string path = dir + "/eval_" + Interlocked.Increment(ref evalCount) + ".lua";
-            File.WriteAllText(path, "require(\"global\")\nfunction __adminEval(player, zone)\n" + body + "\nend\n");
+            File.WriteAllText(path, "require(\"Global\")\nfunction __adminEval(player, zone)\n" + body + "\nend\n");
             try
             {
                 return ScriptEngine.Instance.Load(path);
