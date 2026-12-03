@@ -170,7 +170,7 @@ namespace Meteor.Map.Actors
             // todo: move this somewhere more appropriate
             // todo: base this on equip and shit
             SetMod((uint)Modifier.AttackRange, 3);
-            SetMod((uint)Modifier.Delay, (Program.Random.Next(30, 60) * 100));
+            SetMod((uint)Modifier.Delay, (Dice.Shared.Next(30, 60) * 100));
             SetMod((uint)Modifier.MovementSpeed, (uint)moveSpeeds[2]);
 
             spawnX = positionX;

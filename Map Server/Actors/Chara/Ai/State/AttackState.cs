@@ -40,7 +40,7 @@ namespace Meteor.Map.actors.chara.ai.state
             base(owner, target)
         {
             this.canInterrupt = false;
-            this.startTime = DateTime.Now;
+            this.startTime = GameClock.Now;
 
             owner.ChangeState(SetActorStatePacket.MAIN_STATE_ACTIVE);
             ChangeTarget(target);
@@ -84,10 +84,10 @@ namespace Meteor.Map.actors.chara.ai.state
                     }
                     else
                     {
-                        attackTime = DateTime.Now.AddMilliseconds(RETRY_MS);
+                        attackTime = GameClock.Now.AddMilliseconds(RETRY_MS);
                         return false;
                     }
-                    attackTime = DateTime.Now.AddMilliseconds(owner.GetAttackDelayMs());
+                    attackTime = GameClock.Now.AddMilliseconds(owner.GetAttackDelayMs());
                 }
             }
             return false;

@@ -388,7 +388,7 @@ namespace Meteor.Map.actors.chara.ai.utils
 
         public static bool TryCrit(Character attacker, Character defender, BattleCommand skill, CommandResult action)
         {
-            if ((Program.Random.NextDouble() * 100) <= action.critRate)
+            if (Dice.Shared.Chance("crit", action.critRate, attacker.Id, defender.Id))
             {
                 action.hitType = HitType.Crit;
                 CalculateCritDamage(attacker, defender, skill, action);
@@ -413,7 +413,7 @@ namespace Meteor.Map.actors.chara.ai.utils
 
             int i = -1;
 
-            while ((Program.Random.NextDouble() * 100) <= rate && i < 4)
+            while (Dice.Shared.Chance("resist", rate, attacker.Id, defender.Id) && i < 4)
             {
                 rate /= 2;
                 i++;
@@ -431,7 +431,7 @@ namespace Meteor.Map.actors.chara.ai.utils
 
         public static bool TryBlock(Character attacker, Character defender, BattleCommand skill, CommandResult action)
         {
-            if ((Program.Random.NextDouble() * 100) <= action.blockRate)
+            if (Dice.Shared.Chance("block", action.blockRate, attacker.Id, defender.Id))
             {
                 action.hitType = HitType.Block;
                 CalculateBlockDamage(attacker, defender, skill, action);
@@ -443,7 +443,7 @@ namespace Meteor.Map.actors.chara.ai.utils
 
         public static bool TryParry(Character attacker, Character defender, BattleCommand skill, CommandResult action)
         {
-            if ((Program.Random.NextDouble() * 100) <= action.parryRate)
+            if (Dice.Shared.Chance("parry", action.parryRate, attacker.Id, defender.Id))
             {
                 action.hitType = HitType.Parry;
                 CalculateParryDamage(attacker, defender, skill, action);
@@ -456,7 +456,7 @@ namespace Meteor.Map.actors.chara.ai.utils
         //TryMiss instead of tryHit because hits are the default and don't change damage
         public static bool TryMiss(Character attacker, Character defender, BattleCommand skill, CommandResult action)
         {
-            if ((Program.Random.NextDouble() * 100) >= action.hitRate)
+            if (!Dice.Shared.Chance("hit", action.hitRate, attacker.Id, defender.Id, inclusive: false))
             {
                 action.hitType = (ushort)HitType.Miss;
                 //On misses, the entire amount is considered mitigated
@@ -711,10 +711,10 @@ namespace Meteor.Map.actors.chara.ai.utils
         //this is stupid
         public static void TryStatus(Character caster, Character target, BattleCommand skill, CommandResult action, CommandResultContainer results, bool isAdditional = true)
         {
-            double rand = Program.Random.NextDouble();
+            bool rolled = Dice.Shared.Chance("status", (skill?.statusChance ?? 0) * 100, caster.Id, target.Id, inclusive: false);
 
             //Statuses only land for non-resisted attacks and attacks that hit
-            if (skill != null && skill.statusId != 0 && (action.ActionLanded()) && rand < skill.statusChance)
+            if (skill != null && skill.statusId != 0 && (action.ActionLanded()) && rolled)
             {
                 StatusEffect effect = Server.GetWorldManager().GetStatusEffect(skill.statusId);
                 //Because combos might change duration or tier

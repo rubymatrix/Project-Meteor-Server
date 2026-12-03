@@ -759,8 +759,8 @@ namespace Meteor.Map.Actors
             if (navMesh != null && navMesh.TryRandomPointInRing(new Vector3(x, y, z), minRadius, maxRadius, out var point))
                 return point;
 
-            var angle = Program.Random.NextDouble() * Math.PI * 2;
-            var radius = actors.chara.ai.MoverMath.RingRadius(Program.Random.NextDouble(), minRadius, maxRadius);
+            var angle = Dice.Shared.NextDouble() * Math.PI * 2;
+            var radius = actors.chara.ai.MoverMath.RingRadius(Dice.Shared.NextDouble(), minRadius, maxRadius);
             float px = x + (float)(radius * Math.Cos(angle)), pz = z + (float)(radius * Math.Sin(angle));
             return utils.NavmeshUtils.SnapToGround(CurrentArea, px, y, pz);
         }
