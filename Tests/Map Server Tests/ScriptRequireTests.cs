@@ -7,7 +7,7 @@ using Xunit;
 namespace Meteor.Map.Tests
 {
     // Each script runs with its own globals, so a script that uses modifiersGlobal must reach
-    // modifiers.lua through its own requires. Root-level files are modules that run inside the
+    // Modifiers.lua through its own requires. Root-level files are modules that run inside the
     // script requiring them, so only the scripts the server loads directly are checked.
     public class ScriptRequireTests
     {
@@ -40,7 +40,7 @@ namespace Meteor.Map.Tests
         [Fact]
         public void ScriptsUsingModifiersRequireThem()
         {
-            string modifiers = Path.GetFullPath(Path.Combine(Root, "modifiers.lua"));
+            string modifiers = Path.GetFullPath(Path.Combine(Root, "Modifiers.lua"));
             var missing = Directory.EnumerateFiles(Root, "*.lua", SearchOption.AllDirectories)
                 .Select(Path.GetFullPath)
                 .Where(f => Path.GetDirectoryName(f) != Path.GetFullPath(Root).TrimEnd(Path.DirectorySeparatorChar))
@@ -48,7 +48,7 @@ namespace Meteor.Map.Tests
                 .Where(f => File.ReadAllText(f).Contains("modifiersGlobal") && !Requires(f).Contains(modifiers))
                 .Select(f => Path.GetRelativePath(Root, f))
                 .ToList();
-            Assert.True(missing.Count == 0, "No require(\"modifiers\"): " + string.Join(", ", missing));
+            Assert.True(missing.Count == 0, "No require(\"Modifiers\"): " + string.Join(", ", missing));
         }
     }
 }
