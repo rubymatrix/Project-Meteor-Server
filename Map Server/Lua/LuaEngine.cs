@@ -467,6 +467,24 @@ namespace Meteor.Map.lua
                 return "";
         }
 
+        private const string MONSTER_CLASS_ROOT = "/chara/npc/monster/";
+
+        // A monster class without its own script uses base/chara/npc/monster/Monster.lua. Otherwise it
+        // binds as a townsperson, and the client's nameplate code crashes on its missing aggro value.
+        private static string NpcClassScriptPath(Npc target)
+        {
+            string path = $"{ConfigConstants.OPTIONS_SCRIPTPATH}/base/" + target.classPath + ".lua";
+            if (File.Exists(path))
+                return path;
+            if (target is BattleNpc && target.classPath != null && target.classPath.StartsWith(MONSTER_CLASS_ROOT, StringComparison.OrdinalIgnoreCase))
+            {
+                string fallback = $"{ConfigConstants.OPTIONS_SCRIPTPATH}/base" + MONSTER_CLASS_ROOT + "Monster.lua";
+                if (File.Exists(fallback))
+                    return fallback;
+            }
+            return null;
+        }
+
         private List<LuaParam> CallLuaFunctionNpcForReturn(Player player, Npc target, string funcName, bool optional, params object[] args)
         {
             object[] args2 = new object[args.Length + (player == null ? 1 : 2)];
@@ -482,8 +500,9 @@ namespace Meteor.Map.lua
             LuaScript parent = null, child = null;
             string errorMsg = "";
 
-            if (File.Exists($"{ConfigConstants.OPTIONS_SCRIPTPATH}/base/" + target.classPath + ".lua"))
-                parent = LuaEngine.LoadScript($"{ConfigConstants.OPTIONS_SCRIPTPATH}/base/" + target.classPath + ".lua", ref errorMsg);
+            string classScript = NpcClassScriptPath(target);
+            if (classScript != null)
+                parent = LuaEngine.LoadScript(classScript, ref errorMsg);
 
             if (!errorMsg.Equals(""))
                 SendError(player, errorMsg);
@@ -536,8 +555,9 @@ namespace Meteor.Map.lua
             LuaScript parent = null, child = null;
             string errorMsg = "";
 
-            if (File.Exists($"{ConfigConstants.OPTIONS_SCRIPTPATH}/base/" + target.classPath + ".lua"))
-                parent = LuaEngine.LoadScript($"{ConfigConstants.OPTIONS_SCRIPTPATH}/base/" + target.classPath + ".lua", ref errorMsg);
+            string classScript = NpcClassScriptPath(target);
+            if (classScript != null)
+                parent = LuaEngine.LoadScript(classScript, ref errorMsg);
 
             Area area = target.CurrentArea;
             if (area is PrivateArea)
