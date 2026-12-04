@@ -1111,6 +1111,11 @@
           ]
         },
         {
+          "name": "DropNavInstance",
+          "returns": "nil",
+          "params": []
+        },
+        {
           "name": "FindActorInArea",
           "returns": "Actor",
           "params": [
@@ -8629,6 +8634,12 @@
           "type": "boolean",
           "static": true,
           "writable": true
+        },
+        {
+          "name": "ZONE_SLEEP_SECONDS",
+          "type": "number",
+          "static": true,
+          "writable": true
         }
       ],
       "methods": [
@@ -14393,6 +14404,14 @@
           "name": "navWorld",
           "type": "any",
           "writable": true
+        },
+        {
+          "name": "IsAwake",
+          "type": "boolean"
+        },
+        {
+          "name": "NavReady",
+          "type": "boolean"
         }
       ],
       "methods": [
@@ -14461,6 +14480,11 @@
               "type": "PrivateAreaContent"
             }
           ]
+        },
+        {
+          "name": "DropNavInstances",
+          "returns": "nil",
+          "params": []
         },
         {
           "name": "FindActorInZone",
@@ -17495,6 +17519,11 @@
         {
           "name": "Describe",
           "returns": "string",
+          "params": []
+        },
+        {
+          "name": "ForgetNav",
+          "returns": "nil",
           "params": []
         },
         {
@@ -24893,6 +24922,17 @@
           ]
         },
         {
+          "name": "HasNavWorld",
+          "static": true,
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "zone",
+              "type": "Zone"
+            }
+          ]
+        },
+        {
           "name": "LoadForZones",
           "static": true,
           "returns": "nil",
@@ -24900,6 +24940,28 @@
             {
               "name": "zones",
               "type": "Zone[]"
+            }
+          ]
+        },
+        {
+          "name": "Sleep",
+          "static": true,
+          "returns": "nil",
+          "params": [
+            {
+              "name": "zone",
+              "type": "Zone"
+            }
+          ]
+        },
+        {
+          "name": "Wake",
+          "static": true,
+          "returns": "nil",
+          "params": [
+            {
+              "name": "zone",
+              "type": "Zone"
             }
           ]
         }

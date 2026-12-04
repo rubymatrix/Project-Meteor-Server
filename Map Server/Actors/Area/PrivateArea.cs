@@ -68,6 +68,8 @@ namespace Meteor.Map.actors.area
             return ParentZone.HasActorId(id);
         }
 
+        protected override bool ShouldUpdate(Actor actor) => actor is Player || (GetParentZone()?.NavReady ?? true);
+
         public Zone GetParentZone()
         {
             return ParentZone;

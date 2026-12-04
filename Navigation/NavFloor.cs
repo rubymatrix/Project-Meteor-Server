@@ -52,6 +52,14 @@ namespace Meteor.Navigation
         // Call after a teleport.
         public void Reset() => Poly = 0;
 
+        // Drops the instance too, so an unloaded world can be freed.
+        public void Forget()
+        {
+            Poly = 0;
+            instance = null;
+            agent = null;
+        }
+
         public NavPoint Track(NavInstance instance, NavAgent agent, Vector3 pos)
         {
             if (Poly != 0 && ReferenceEquals(instance, this.instance) && ReferenceEquals(agent, this.agent)

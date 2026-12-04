@@ -214,6 +214,13 @@ namespace Meteor.Map.actors.chara.ai
             return moving;
         }
 
+        // The area's .nav world unloaded (zone asleep): let go of it.
+        public void ForgetNav()
+        {
+            floor.Forget();
+            Replan();
+        }
+
         // The actor changed area where it stands (seamless crossing): plan again on the new area's mesh.
         public void Replan()
         {

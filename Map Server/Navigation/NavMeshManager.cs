@@ -44,6 +44,94 @@ namespace Meteor.Map.navigation
 
         public static IEnumerable<NavWorld> Worlds => worlds.Values;
 
+        // Zones with a .nav world, loaded or not. Zones sharing a file share the loaded world; it is
+        // freed when the last of them sleeps.
+        private static readonly ConcurrentDictionary<Zone, string> navFileFor = new ConcurrentDictionary<Zone, string>();
+        private static readonly Dictionary<string, Task<NavWorld>> loading = new Dictionary<string, Task<NavWorld>>(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<string, int> awakeZones = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        private static readonly object wakeLock = new object();
+
+        public static bool HasNavWorld(Zone zone) => navFileFor.ContainsKey(zone);
+
+        // Starts loading the zone's world off the zone thread; zone.navWorld is set when it is ready.
+        public static void Wake(Zone zone)
+        {
+            if (!navFileFor.TryGetValue(zone, out string file) || zone.navWorld != null)
+                return;
+            Task<NavWorld> task;
+            lock (wakeLock)
+            {
+                awakeZones[file] = (awakeZones.TryGetValue(file, out int n) ? n : 0) + 1;
+                if (worlds.TryGetValue(file, out var ready))
+                {
+                    zone.navWorld = ready;
+                    return;
+                }
+                if (!loading.TryGetValue(file, out task))
+                {
+                    task = Task.Run(() => LoadWorld(file));
+                    loading[file] = task;
+                }
+            }
+            task.ContinueWith(t =>
+            {
+                lock (wakeLock)
+                {
+                    loading.Remove(file);
+                    // asleep again before the load finished
+                    if (t.Result == null || !awakeZones.ContainsKey(file))
+                    {
+                        worlds.TryRemove(file, out _);
+                        return;
+                    }
+                    if (navFileFor.ContainsKey(zone) && zone.IsAwake)
+                        zone.navWorld = t.Result;
+                }
+            });
+        }
+
+        public static void Sleep(Zone zone)
+        {
+            if (!navFileFor.TryGetValue(zone, out string file))
+                return;
+            lock (wakeLock)
+            {
+                zone.navWorld = null;
+                if (awakeZones.TryGetValue(file, out int n))
+                {
+                    if (n > 1)
+                        awakeZones[file] = n - 1;
+                    else
+                    {
+                        awakeZones.Remove(file);
+                        if (worlds.TryRemove(file, out var world))
+                            Program.Log.Info("Unloaded .nav world {0}.", world.Name);
+                    }
+                }
+            }
+            zone.DropNavInstances();
+        }
+
+        private static NavWorld LoadWorld(string file)
+        {
+            try
+            {
+                var sw = Stopwatch.StartNew();
+                var world = NavWorld.Load(file, Path.GetFileNameWithoutExtension(file));
+                worlds[file] = world;
+                foreach (var w in world.Warnings)
+                    Program.Log.Warn("Navmesh {0}: {1}", world.Name, w);
+                if (ConfigConstants.ZONE_SLEEP_SECONDS > 0)
+                    Program.Log.Info("Loaded .nav world {0} ({1} tiles, {2} polys) in {3} ms.", world.Name, world.TileCount, world.PolyCount, sw.ElapsedMilliseconds);
+                return world;
+            }
+            catch (Exception e)
+            {
+                Program.Log.Error("Navmesh failed to load: {0}: {1}", Path.GetFileName(file), e.Message);
+                return null;
+            }
+        }
+
         public static void LoadForZones(IEnumerable<Zone> zones)
         {
             if (!ConfigConstants.NAVMESH_ENABLED)
@@ -143,35 +231,25 @@ namespace Meteor.Map.navigation
                 fileFor[zone] = Path.GetFullPath(file);
             }
 
-            var failures = new ConcurrentBag<string>();
-            Parallel.ForEach(fileFor.Values.Distinct(StringComparer.OrdinalIgnoreCase), file =>
-            {
-                try
-                {
-                    var world = NavWorld.Load(file, Path.GetFileNameWithoutExtension(file));
-                    worlds[file] = world;
-                    foreach (var w in world.Warnings)
-                        Program.Log.Warn("Navmesh {0}: {1}", world.Name, w);
-                }
-                catch (Exception e)
-                {
-                    failures.Add($"{Path.GetFileName(file)}: {e.Message}");
-                }
-            });
-            foreach (var failure in failures)
-                Program.Log.Error("Navmesh failed to load: {0}", failure);
-
             foreach (var pair in fileFor)
-                if (worlds.TryGetValue(pair.Value, out var world))
-                {
-                    pair.Key.navWorld = world;
-                    result[pair.Key] = world;
-                }
+            {
+                navFileFor[pair.Key] = pair.Value;
+                result[pair.Key] = null;
+            }
 
-            var loaded = worlds.Values.ToList();
-            Program.Log.Info("Loaded {0} .nav worlds ({1} tiles, {2} polys, {3} gates) for {4} zones in {5} ms.",
-                loaded.Count, loaded.Sum(w => w.TileCount), loaded.Sum(w => (long)w.PolyCount), loaded.Sum(w => w.Gates.Count),
-                result.Count, sw.ElapsedMilliseconds);
+            if (ConfigConstants.ZONE_SLEEP_SECONDS == 0)
+            {
+                Parallel.ForEach(fileFor.Values.Distinct(StringComparer.OrdinalIgnoreCase), file => LoadWorld(file));
+                foreach (var pair in fileFor)
+                    if (worlds.TryGetValue(pair.Value, out var world))
+                        pair.Key.navWorld = world;
+                var loaded = worlds.Values.ToList();
+                Program.Log.Info("Loaded {0} .nav worlds ({1} tiles, {2} polys, {3} gates) for {4} zones in {5} ms.",
+                    loaded.Count, loaded.Sum(w => w.TileCount), loaded.Sum(w => (long)w.PolyCount), loaded.Sum(w => w.Gates.Count),
+                    fileFor.Count, sw.ElapsedMilliseconds);
+            }
+            else
+                Program.Log.Info("Found .nav worlds for {0} zones; each loads when a player enters its zone.", fileFor.Count);
             return result;
         }
 

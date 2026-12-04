@@ -258,6 +258,7 @@ function __Area:DescribeNavMesh(x, y, z) end
 ---@overload fun(self: Area, uniqueId: string): nil
 ---@param actor Actor
 function __Area:DespawnActor(actor) end
+function __Area:DropNavInstance() end
 ---@overload fun(self: Area, id: number): any
 ---@param id number
 ---@return Actor
@@ -1952,6 +1953,7 @@ local __CommandProcessor = {}
 ---@field OPTIONS_PORT string
 ---@field OPTIONS_SCRIPTPATH string
 ---@field OPTIONS_TIMESTAMP boolean
+---@field ZONE_SLEEP_SECONDS number
 local __ConfigConstants = {}
 ---@param launchArgs string[]
 function __ConfigConstants.ApplyLaunchArgs(launchArgs) end
@@ -3392,6 +3394,8 @@ local __SpawnLocation = {}
 ---@class Zone : Area
 ---@field navMesh ZoneNavMesh
 ---@field navWorld any
+---@field IsAwake boolean
+---@field NavReady boolean
 local __Zone = {}
 ---@param pa PrivateArea
 function __Zone:AddPrivateArea(pa) end
@@ -3409,6 +3413,7 @@ function __Zone:CreateContentArea(starterPlayer, areaClassPath, contentScript, a
 function __Zone:CreateScriptBindPacket() end
 ---@param area PrivateAreaContent
 function __Zone:DeleteContentArea(area) end
+function __Zone:DropNavInstances() end
 ---@param id number
 ---@return Actor
 function __Zone:FindActorInZone(id) end
@@ -4113,6 +4118,7 @@ local __Mover = {}
 function __Mover:Chase(dest, moveState, stopShort, crowded) end
 ---@return string
 function __Mover:Describe() end
+function __Mover:ForgetNav() end
 ---@param dest any
 ---@param moveState number
 ---@param stopShort? number
@@ -5828,8 +5834,15 @@ local __NavMeshManager = {}
 ---@param fileName string
 ---@return ZoneNavMesh
 function __NavMeshManager.Get(fileName) end
+---@param zone Zone
+---@return boolean
+function __NavMeshManager.HasNavWorld(zone) end
 ---@param zones Zone[]
 function __NavMeshManager.LoadForZones(zones) end
+---@param zone Zone
+function __NavMeshManager.Sleep(zone) end
+---@param zone Zone
+function __NavMeshManager.Wake(zone) end
 
 ---@class NavStats
 ---@field NO_MESH string

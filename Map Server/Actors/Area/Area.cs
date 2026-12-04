@@ -110,6 +110,17 @@ namespace Meteor.Map.Actors
             }
         }
 
+        // Lets go of the area's nav instance and every actor's hold on it, so an unloaded world is freed.
+        public void DropNavInstance()
+        {
+            lock (navLock)
+                navInstanceMesh = null;
+            lock (mActorList)
+                foreach (Actor a in mActorList.Values)
+                    if (a is Character c && c.CurrentArea == this)
+                        c.aiContainer?.mover?.ForgetNav();
+        }
+
         public bool HasCollision => navigation.CollisionManager.Has(ZoneName);
 
         public Meteor.Navigation.CollisionWorld GetCollision() => navigation.CollisionManager.Get(ZoneName);
@@ -874,6 +885,8 @@ namespace Meteor.Map.Actors
             return null;
         }
 
+        protected virtual bool ShouldUpdate(Actor actor) => true;
+
         public override void Update(DateTime tick)
         {
             lock (mActorList)
@@ -882,6 +895,8 @@ namespace Meteor.Map.Actors
                 {
                     // Merged in from a neighbouring zone: its own zone updates it.
                     if (a.zone2 == this && a.CurrentArea != this)
+                        continue;
+                    if (!ShouldUpdate(a))
                         continue;
 
                     // One actor's error must not stop the zone loop, which runs every actor in the world.

@@ -46,6 +46,8 @@ namespace Meteor.Map
         public static String COLLISION_PATH = "./collision";
         // Off: the client collision export is never loaded; heights come from the navmesh alone.
         public static bool COLLISION_ENABLED = false;
+        // A zone with no player for this long unloads its .nav world. 0: every world loads at start and stays.
+        public static int ZONE_SLEEP_SECONDS = 300;
         // On: shorten hops that would walk the client through walls or off ledges. Log: count them only.
         public enum ChordMode { Off, Log, On }
         public static ChordMode CHORD_VALIDATOR = ChordMode.On;
@@ -79,6 +81,7 @@ namespace Meteor.Map
             ConfigConstants.COLLISION_PATH =        configIni.GetValue("Navigation", "collision",
                 Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ConfigConstants.NAVMESH_PATH).TrimEnd(Path.DirectorySeparatorChar)) ?? ".", "collision"));
             ConfigConstants.COLLISION_ENABLED =     configIni.GetValue("Navigation", "client_collision", "off").Trim().ToLower().Equals("on");
+            ConfigConstants.ZONE_SLEEP_SECONDS =    int.TryParse(configIni.GetValue("Navigation", "zone_sleep_seconds", "300"), out int sleep) ? Math.Max(0, sleep) : 300;
             switch (configIni.GetValue("Navigation", "chord_validator", "on").Trim().ToLower())
             {
                 case "off": ConfigConstants.CHORD_VALIDATOR = ChordMode.Off; break;

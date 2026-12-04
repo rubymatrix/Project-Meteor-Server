@@ -37,7 +37,15 @@ namespace Meteor.Map.actors.area
 
         // Set by NavMeshManager. A zone has at most one of them.
         public navigation.ZoneNavMesh navMesh;
-        public Meteor.Navigation.NavWorld navWorld;
+        public volatile Meteor.Navigation.NavWorld navWorld;
+
+        // Awake while a player is in the zone, one of its private areas, or merged in from a seam, and
+        // for ZONE_SLEEP_SECONDS after the last leaves. Monsters move only while awake with the
+        // .nav world loaded, so none walks without a mesh.
+        private bool awake;
+        private DateTime emptySince = DateTime.MinValue;
+        public bool IsAwake => awake || ConfigConstants.ZONE_SLEEP_SECONDS == 0;
+        public bool NavReady => IsAwake && (navWorld != null || !navigation.NavMeshManager.HasNavWorld(this));
 
         // loadNavMesh is unused: every zone with a file in the navmesh folder gets one.
         public Zone(uint id, string zoneName, ushort regionId, string classPath, ushort bgmDay, ushort bgmNight, ushort bgmBattle, bool isIsolated, bool isInn, bool canRideChocobo, bool canStealth, bool isInstanceRaid, bool loadNavMesh = false)
@@ -176,8 +184,70 @@ namespace Meteor.Map.actors.area
             }
         }
 
+        protected override bool ShouldUpdate(Actor actor) => actor is Player || NavReady;
+
+        private void UpdateSleep(DateTime tick)
+        {
+            if (ConfigConstants.ZONE_SLEEP_SECONDS == 0)
+                return;
+            if (IsOccupied())
+            {
+                emptySince = DateTime.MinValue;
+                if (!awake)
+                {
+                    awake = true;
+                    Program.Log.Debug("Zone {0} woke.", ZoneName);
+                    navigation.NavMeshManager.Wake(this);
+                }
+                return;
+            }
+            if (!awake)
+                return;
+            if (emptySince == DateTime.MinValue)
+                emptySince = tick;
+            else if ((tick - emptySince).TotalSeconds >= ConfigConstants.ZONE_SLEEP_SECONDS)
+            {
+                awake = false;
+                emptySince = DateTime.MinValue;
+                Program.Log.Debug("Zone {0} fell asleep.", ZoneName);
+                navigation.NavMeshManager.Sleep(this);
+            }
+        }
+
+        // A monster still fighting or walking home keeps the zone awake until it is done.
+        private bool IsOccupied()
+        {
+            lock (mActorList)
+                foreach (Actor a in mActorList.Values)
+                    if (a is Player || (a is BattleNpc mob && mob.CurrentArea == this && (mob.isMovingToSpawn || mob.aiContainer.IsEngaged())))
+                        return true;
+            foreach (var a in privateAreas.Values)
+                foreach (var b in a.Values)
+                    if (b.GetPlayers().Count > 0)
+                        return true;
+            lock (contentAreasLock)
+                foreach (var a in contentAreas.Values)
+                    foreach (var b in a)
+                        if (b.GetPlayers().Count > 0)
+                            return true;
+            return false;
+        }
+
+        public void DropNavInstances()
+        {
+            DropNavInstance();
+            foreach (var a in privateAreas.Values)
+                foreach (var b in a.Values)
+                    b.DropNavInstance();
+            lock (contentAreasLock)
+                foreach (var a in contentAreas.Values)
+                    foreach (var b in a)
+                        b.DropNavInstance();
+        }
+
         public override void Update(DateTime tick)
         {
+            UpdateSleep(tick);
             base.Update(tick);
 
             foreach (var a in privateAreas.Values)
