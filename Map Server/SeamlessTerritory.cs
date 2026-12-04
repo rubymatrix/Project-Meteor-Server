@@ -90,6 +90,57 @@ namespace Meteor.Map
             anchors.Add(z);
         }
 
+        public bool Linked(uint regionId, uint zoneA, uint zoneB)
+        {
+            List<SeamlessBoundry> rows;
+            if (zoneA == zoneB || !rowsByRegion.TryGetValue(regionId, out rows))
+                return false;
+            foreach (SeamlessBoundry row in rows)
+                if (Joins(row, zoneA, zoneB))
+                    return true;
+            return false;
+        }
+
+        // The middle of the merge box of the corridor joining the two zones nearest to (x, z), with its
+        // height band (NaN = any). False when no row joins them.
+        public bool CorridorPoint(uint regionId, uint zoneA, uint zoneB, float x, float z, out float cx, out float cz, out float heightMin, out float heightMax)
+        {
+            cx = cz = 0.0f;
+            heightMin = heightMax = float.NaN;
+            List<SeamlessBoundry> rows;
+            if (!rowsByRegion.TryGetValue(regionId, out rows))
+                return false;
+            float best = float.MaxValue;
+            foreach (SeamlessBoundry row in rows)
+            {
+                if (!Joins(row, zoneA, zoneB))
+                    continue;
+                float d = row.merge.Distance(x, z);
+                if (d >= best)
+                    continue;
+                best = d;
+                cx = (row.merge.minX + row.merge.maxX) * 0.5f;
+                cz = (row.merge.minZ + row.merge.maxZ) * 0.5f;
+                heightMin = row.heightMin;
+                heightMax = row.heightMax;
+            }
+            return best != float.MaxValue;
+        }
+
+        public bool NearCorridor(uint regionId, uint zoneA, uint zoneB, float x, float y, float z)
+        {
+            List<SeamlessBoundry> rows;
+            if (!rowsByRegion.TryGetValue(regionId, out rows))
+                return false;
+            foreach (SeamlessBoundry row in rows)
+                if (Joins(row, zoneA, zoneB) && row.IsNear(x, z, x, z) && row.AppliesAt(y))
+                    return true;
+            return false;
+        }
+
+        private static bool Joins(SeamlessBoundry row, uint zoneA, uint zoneB) =>
+            (row.zoneId1 == zoneA && row.zoneId2 == zoneB) || (row.zoneId1 == zoneB && row.zoneId2 == zoneA);
+
         public bool HasRegion(uint regionId)
         {
             return rowsByRegion.ContainsKey(regionId);

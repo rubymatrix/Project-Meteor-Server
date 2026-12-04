@@ -787,7 +787,7 @@ namespace Meteor.Map.actors.chara.ai.utils
                         inRange.Add(member);
                 }
             }
-            if (inRange.Count == 0 && killer.IsAlive() && killer.CurrentArea == mob.CurrentArea)
+            if (inRange.Count == 0 && killer.IsAlive() && WorldManager.InSameArea(killer, mob))
                 inRange.Add(killer);
 
             int highest = 0;

@@ -81,6 +81,31 @@ namespace Meteor.Map.Actors
 
         public uint poolId, genusId;
         public DutyEncounter duty;
+
+        // The spawn's area. A mob that chased across a seamless boundary returns and respawns here.
+        public Area homeArea;
+        // Set by the AI each tick: the neighbour zone it is heading for but can't get closer to on its
+        // own mesh (the meshes meet at the seam). 0 = none.
+        public uint seamHandoffZoneId;
+
+        // Players of the mob's area and of the zone it is merged into.
+        public List<Player> GetAreaPlayers()
+        {
+            List<Player> players = CurrentArea != null ? CurrentArea.GetPlayers() : new List<Player>();
+            if (zone2 != null && zone2 != CurrentArea)
+                foreach (Player p in zone2.GetPlayers())
+                    if (!players.Contains(p))
+                        players.Add(p);
+            return players;
+        }
+
+        public Character FindCharacterNearby(uint id)
+        {
+            Character found = CurrentArea?.FindActorInArea<Character>(id);
+            if (found == null && zone2 != null && zone2 != CurrentArea)
+                found = zone2.FindActorInArea<Character>(id);
+            return found;
+        }
         public ModifierList poolMods;
         public ModifierList genusMods;
         public ModifierList spawnMods;
@@ -107,6 +132,7 @@ namespace Meteor.Map.Actors
             spawnX = posX;
             spawnY = posY;
             spawnZ = posZ;
+            homeArea = spawnedArea;
 
             despawnTime = 10;
             CalculateBaseStats();
@@ -207,7 +233,7 @@ namespace Meteor.Map.Actors
                 return true;
             Character locked = target as Character;
             if (locked == null || locked.Id != currentLockedTarget)
-                locked = CurrentArea?.FindActorInArea<Character>(currentLockedTarget);
+                locked = FindCharacterNearby(currentLockedTarget);
             if (locked == null)
                 return false;
             Character owner = GetCreditOwner(locked);
@@ -401,7 +427,7 @@ namespace Meteor.Map.Actors
             List<Player> viewers = new List<Player>();
             if (CurrentArea == null)
                 return viewers;
-            foreach (Player player in CurrentArea.GetPlayers())
+            foreach (Player player in GetAreaPlayers())
             {
                 if (player.playerSession != null && player.playerSession.actorInstanceList.Contains(this))
                     viewers.Add(player);
@@ -427,6 +453,7 @@ namespace Meteor.Map.Actors
             RefreshEnmityIndicator(tick);
             this.aiContainer.Update(tick);
             this.statusEffects.Update(tick);
+            Server.GetWorldManager()?.UpdateSeamlessMob(this);
         }
 
         public override void PostUpdate(DateTime tick, List<SubPacket> packets = null)
@@ -530,7 +557,7 @@ namespace Meteor.Map.Actors
 
         private void SendRespawnPackets()
         {
-            foreach (Player player in CurrentArea.GetPlayers())
+            foreach (Player player in GetAreaPlayers())
             {
                 if (player.playerSession == null || !player.playerSession.actorInstanceList.Contains(this))
                     continue;

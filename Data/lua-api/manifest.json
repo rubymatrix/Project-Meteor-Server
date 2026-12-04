@@ -1617,6 +1617,11 @@
           "writable": true
         },
         {
+          "name": "homeArea",
+          "type": "Area",
+          "writable": true
+        },
+        {
           "name": "kindredType",
           "type": "KindredType",
           "writable": true
@@ -1639,6 +1644,11 @@
         {
           "name": "poolMods",
           "type": "ModifierList",
+          "writable": true
+        },
+        {
+          "name": "seamHandoffZoneId",
+          "type": "number",
           "writable": true
         },
         {
@@ -1728,6 +1738,16 @@
           ]
         },
         {
+          "name": "FindCharacterNearby",
+          "returns": "Character",
+          "params": [
+            {
+              "name": "id",
+              "type": "number"
+            }
+          ]
+        },
+        {
           "name": "FlushPendingEnmityClear",
           "returns": "nil",
           "params": []
@@ -1735,6 +1755,11 @@
         {
           "name": "ForceRespawn",
           "returns": "nil",
+          "params": []
+        },
+        {
+          "name": "GetAreaPlayers",
+          "returns": "Player[]",
           "params": []
         },
         {
@@ -12003,6 +12028,28 @@
       ]
     },
     {
+      "name": "SeamlessChasePolicy",
+      "fullName": "Meteor.Map.SeamlessChasePolicy",
+      "members": [],
+      "methods": [
+        {
+          "name": "Plan",
+          "static": true,
+          "returns": "SeamlessMobPlan",
+          "params": [
+            {
+              "name": "map",
+              "type": "SeamlessMap"
+            },
+            {
+              "name": "s",
+              "type": "SeamlessMobState"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "SeamlessDecision",
       "fullName": "Meteor.Map.SeamlessDecision",
       "members": [
@@ -12078,6 +12125,48 @@
           ]
         },
         {
+          "name": "CorridorPoint",
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "regionId",
+              "type": "number"
+            },
+            {
+              "name": "zoneA",
+              "type": "number"
+            },
+            {
+              "name": "zoneB",
+              "type": "number"
+            },
+            {
+              "name": "x",
+              "type": "number"
+            },
+            {
+              "name": "z",
+              "type": "number"
+            },
+            {
+              "name": "cx",
+              "type": "number"
+            },
+            {
+              "name": "cz",
+              "type": "number"
+            },
+            {
+              "name": "heightMin",
+              "type": "number"
+            },
+            {
+              "name": "heightMax",
+              "type": "number"
+            }
+          ]
+        },
+        {
           "name": "Decide",
           "returns": "SeamlessDecision",
           "params": [
@@ -12135,6 +12224,54 @@
             },
             {
               "name": "zoneB",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "Linked",
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "regionId",
+              "type": "number"
+            },
+            {
+              "name": "zoneA",
+              "type": "number"
+            },
+            {
+              "name": "zoneB",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "NearCorridor",
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "regionId",
+              "type": "number"
+            },
+            {
+              "name": "zoneA",
+              "type": "number"
+            },
+            {
+              "name": "zoneB",
+              "type": "number"
+            },
+            {
+              "name": "x",
+              "type": "number"
+            },
+            {
+              "name": "y",
+              "type": "number"
+            },
+            {
+              "name": "z",
               "type": "number"
             }
           ]
@@ -12206,6 +12343,100 @@
           ]
         }
       ]
+    },
+    {
+      "name": "SeamlessMobPlan",
+      "fullName": "Meteor.Map.SeamlessMobPlan",
+      "members": [
+        {
+          "name": "mergeWith",
+          "type": "number",
+          "writable": true
+        },
+        {
+          "name": "transferTo",
+          "type": "number",
+          "writable": true
+        }
+      ],
+      "methods": []
+    },
+    {
+      "name": "SeamlessMobState",
+      "fullName": "Meteor.Map.SeamlessMobState",
+      "members": [
+        {
+          "name": "despawned",
+          "type": "boolean",
+          "writable": true
+        },
+        {
+          "name": "fromX",
+          "type": "number",
+          "writable": true
+        },
+        {
+          "name": "fromZ",
+          "type": "number",
+          "writable": true
+        },
+        {
+          "name": "handoffZoneId",
+          "type": "number",
+          "writable": true
+        },
+        {
+          "name": "homeZoneId",
+          "type": "number",
+          "writable": true
+        },
+        {
+          "name": "mergedId",
+          "type": "number",
+          "writable": true
+        },
+        {
+          "name": "regionId",
+          "type": "number",
+          "writable": true
+        },
+        {
+          "name": "returning",
+          "type": "boolean",
+          "writable": true
+        },
+        {
+          "name": "targetZoneId",
+          "type": "number",
+          "writable": true
+        },
+        {
+          "name": "watchZoneId",
+          "type": "number",
+          "writable": true
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "writable": true
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "writable": true
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "writable": true
+        },
+        {
+          "name": "zoneId",
+          "type": "number",
+          "writable": true
+        }
+      ],
+      "methods": []
     },
     {
       "name": "Server",
@@ -13082,6 +13313,11 @@
           ]
         },
         {
+          "name": "GetSeamlessMap",
+          "returns": "SeamlessMap",
+          "params": []
+        },
+        {
           "name": "GetStatusEffect",
           "returns": "StatusEffect",
           "params": [
@@ -13126,6 +13362,35 @@
             {
               "name": "result",
               "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "InSameArea",
+          "static": true,
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "a",
+              "type": "Actor"
+            },
+            {
+              "name": "b",
+              "type": "Actor"
+            }
+          ]
+        },
+        {
+          "name": "IsSeamlessNeighbour",
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "a",
+              "type": "Area"
+            },
+            {
+              "name": "b",
+              "type": "Area"
             }
           ]
         },
@@ -13228,6 +13493,25 @@
             {
               "name": "syncPacket",
               "type": "PartySyncPacket"
+            }
+          ]
+        },
+        {
+          "name": "QueueSeamlessTransfer",
+          "returns": "nil",
+          "params": [
+            {
+              "name": "actor",
+              "type": "Character"
+            },
+            {
+              "name": "destination",
+              "type": "Zone"
+            },
+            {
+              "name": "mergeWith",
+              "type": "Zone",
+              "optional": true
             }
           ]
         },
@@ -13444,6 +13728,34 @@
           ]
         },
         {
+          "name": "SetSeamlessMerge",
+          "returns": "nil",
+          "params": [
+            {
+              "name": "actor",
+              "type": "Character"
+            },
+            {
+              "name": "zone",
+              "type": "Area"
+            }
+          ]
+        },
+        {
+          "name": "SharesArea",
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "a",
+              "type": "Actor"
+            },
+            {
+              "name": "b",
+              "type": "Actor"
+            }
+          ]
+        },
+        {
           "name": "SpawnAllActors",
           "returns": "nil",
           "params": []
@@ -13475,6 +13787,35 @@
             {
               "name": "player",
               "type": "Player"
+            }
+          ]
+        },
+        {
+          "name": "TransferActorSeamless",
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "actor",
+              "type": "Character"
+            },
+            {
+              "name": "destination",
+              "type": "Zone"
+            },
+            {
+              "name": "mergeWith",
+              "type": "Zone",
+              "optional": true
+            }
+          ]
+        },
+        {
+          "name": "UpdateSeamlessMob",
+          "returns": "nil",
+          "params": [
+            {
+              "name": "mob",
+              "type": "BattleNpc"
             }
           ]
         },
@@ -17189,6 +17530,11 @@
               "optional": true
             }
           ]
+        },
+        {
+          "name": "Replan",
+          "returns": "nil",
+          "params": []
         },
         {
           "name": "Stop",

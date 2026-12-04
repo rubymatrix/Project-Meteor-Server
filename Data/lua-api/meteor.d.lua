@@ -370,11 +370,13 @@ function __Area:UpdateActorPosition(actor) end
 ---@field genusId number
 ---@field genusMods ModifierList
 ---@field hateContainer HateContainer
+---@field homeArea Area
 ---@field kindredType KindredType
 ---@field lastAttacker Character
 ---@field neutral boolean
 ---@field poolId number
 ---@field poolMods ModifierList
+---@field seamHandoffZoneId number
 ---@field skillList table<number, BattleCommand>
 ---@field skillListId number
 ---@field spawnMods ModifierList
@@ -395,8 +397,13 @@ function __BattleNpc:Despawn(tick) end
 ---@param tick any
 ---@param actionContainer? CommandResultContainer
 function __BattleNpc:Die(tick, actionContainer) end
+---@param id number
+---@return Character
+function __BattleNpc:FindCharacterNearby(id) end
 function __BattleNpc:FlushPendingEnmityClear() end
 function __BattleNpc:ForceRespawn() end
+---@return Player[]
+function __BattleNpc:GetAreaPlayers() end
 ---@return number
 function __BattleNpc:GetBattleNpcId() end
 ---@overload fun(chara: Character): number
@@ -2807,6 +2814,13 @@ function __SeamlessBox:Intersects(fromX, fromZ, toX, toZ) end
 ---@return boolean
 function __SeamlessBox:Near(x, z, margin) end
 
+---@class SeamlessChasePolicy
+local __SeamlessChasePolicy = {}
+---@param map SeamlessMap
+---@param s SeamlessMobState
+---@return SeamlessMobPlan
+function __SeamlessChasePolicy.Plan(map, s) end
+
 ---@class SeamlessDecision
 ---@field action SeamlessAction
 ---@field reason string
@@ -2826,6 +2840,17 @@ function __SeamlessMap:AddAnchor(zoneId, x, y, z) end
 ---@param row SeamlessBoundry
 function __SeamlessMap:AddRow(row) end
 ---@param regionId number
+---@param zoneA number
+---@param zoneB number
+---@param x number
+---@param z number
+---@param cx number
+---@param cz number
+---@param heightMin number
+---@param heightMax number
+---@return boolean
+function __SeamlessMap:CorridorPoint(regionId, zoneA, zoneB, x, z, cx, cz, heightMin, heightMax) end
+---@param regionId number
 ---@param zoneId number
 ---@param mergedId number
 ---@param fromX number
@@ -2842,6 +2867,19 @@ function __SeamlessMap:HasRegion(regionId) end
 ---@param zoneB number
 ---@return boolean
 function __SeamlessMap:IsSplitCity(zoneA, zoneB) end
+---@param regionId number
+---@param zoneA number
+---@param zoneB number
+---@return boolean
+function __SeamlessMap:Linked(regionId, zoneA, zoneB) end
+---@param regionId number
+---@param zoneA number
+---@param zoneB number
+---@param x number
+---@param y number
+---@param z number
+---@return boolean
+function __SeamlessMap:NearCorridor(regionId, zoneA, zoneB, x, y, z) end
 ---@param zoneId number
 ---@param isTown boolean
 function __SeamlessMap:SetTown(zoneId, isTown) end
@@ -2859,6 +2897,28 @@ function __SeamlessMap:TerritoryDistance(zoneId, x, y, z) end
 ---@param shareZoneId number
 ---@return number
 function __SeamlessMap:TerritoryOwner(regionId, zoneId, x, y, z, shareZoneId) end
+
+---@class SeamlessMobPlan
+---@field mergeWith number
+---@field transferTo number
+local __SeamlessMobPlan = {}
+
+---@class SeamlessMobState
+---@field despawned boolean
+---@field fromX number
+---@field fromZ number
+---@field handoffZoneId number
+---@field homeZoneId number
+---@field mergedId number
+---@field regionId number
+---@field returning boolean
+---@field targetZoneId number
+---@field watchZoneId number
+---@field x number
+---@field y number
+---@field z number
+---@field zoneId number
+local __SeamlessMobState = {}
 
 ---@class Server
 ---@field BACKLOG number
@@ -3080,6 +3140,8 @@ function __WorldManager:GetPCInWorld(name) end
 ---@param actorId number
 ---@return RelationGroup
 function __WorldManager:GetRelationGroup(actorId) end
+---@return SeamlessMap
+function __WorldManager:GetSeamlessMap() end
 ---@param id number
 ---@return StatusEffect
 function __WorldManager:GetStatusEffect(id) end
@@ -3093,6 +3155,14 @@ function __WorldManager:GetZone(zoneId) end
 ---@param groupType number
 ---@param result number
 function __WorldManager:GroupInviteResult(player, groupType, result) end
+---@param a Actor
+---@param b Actor
+---@return boolean
+function __WorldManager.InSameArea(a, b) end
+---@param a Area
+---@param b Area
+---@return boolean
+function __WorldManager:IsSeamlessNeighbour(a, b) end
 function __WorldManager:LoadActorClasses() end
 function __WorldManager:LoadBattleCommands() end
 ---@param tableName string
@@ -3115,6 +3185,10 @@ function __WorldManager:MergeZones(player, mergedZoneId) end
 function __WorldManager:NoMembersInParty(party) end
 ---@param syncPacket PartySyncPacket
 function __WorldManager:PartyMemberListRecieved(syncPacket) end
+---@param actor Character
+---@param destination Zone
+---@param mergeWith? Zone
+function __WorldManager:QueueSeamlessTransfer(actor, destination, mergeWith) end
 ---@param invitee Player
 function __WorldManager:RefuseTrade(invitee) end
 ---@param zoneId number
@@ -3164,6 +3238,13 @@ function __WorldManager:SeamlessCheck(player, fromX, fromZ) end
 ---@param groupId number
 ---@return boolean
 function __WorldManager:SendGroupInit(session, groupId) end
+---@param actor Character
+---@param zone Area
+function __WorldManager:SetSeamlessMerge(actor, zone) end
+---@param a Actor
+---@param b Actor
+---@return boolean
+function __WorldManager:SharesArea(a, b) end
 function __WorldManager:SpawnAllActors() end
 ---@param id number
 ---@param area? Area
@@ -3172,6 +3253,13 @@ function __WorldManager:SpawnBattleNpcById(id, area) end
 function __WorldManager:StartZoneThread() end
 ---@param player Player
 function __WorldManager:TradeTEST(player) end
+---@param actor Character
+---@param destination Zone
+---@param mergeWith? Zone
+---@return boolean
+function __WorldManager:TransferActorSeamless(actor, destination, mergeWith) end
+---@param mob BattleNpc
+function __WorldManager:UpdateSeamlessMob(mob) end
 ---@param player Player
 ---@param target Character
 function __WorldManager:WarpToCharaPosition(player, target) end
@@ -4033,6 +4121,7 @@ function __Mover:Describe() end
 ---@param ignoreNav? boolean
 ---@return boolean
 function __Mover:MoveTo(dest, moveState, stopShort, repathDistance, onDone, ignoreNav) end
+function __Mover:Replan() end
 function __Mover:Stop() end
 ---@param pos any
 ---@param rotation number

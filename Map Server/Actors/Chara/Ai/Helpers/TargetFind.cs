@@ -394,7 +394,7 @@ namespace Meteor.Map.actors.chara.ai
                 return false;
             }
 
-            if (/*target.isZoning || owner.isZoning || */target.CurrentArea != owner.CurrentArea)
+            if (/*target.isZoning || owner.isZoning || */!WorldManager.InSameArea(target, owner))
                 return false;
 
             if (validTarget == ValidTarget.Self && aoeType == TargetFindAOEType.None && owner != target)

@@ -57,6 +57,7 @@ namespace Meteor.Map.actors.chara.ai.controllers
         public override void Update(DateTime tick)
         {
             lastUpdate = tick;
+            owner.seamHandoffZoneId = 0;
             if (!owner.IsDead())
             {
                 // todo: handle aggro/deaggro and other shit here
@@ -68,6 +69,12 @@ namespace Meteor.Map.actors.chara.ai.controllers
                 if (owner.aiContainer.IsEngaged())
                 {
                     DoCombatTick(tick);
+                }
+                // left in a neighbouring zone (its target died or left over there): walk home across the seam
+                else if (AwayFromHomeZone)
+                {
+                    owner.isMovingToSpawn = true;
+                    DoSeamReturnTick(tick);
                 }
                 //Only move if owner isn't dead and is either too far away from their spawn point or is meant to roam and isn't in combat
                 else if (!owner.IsDead() && (owner.isMovingToSpawn || owner.GetMobMod((uint)MobModifier.Roams) > 0))
@@ -161,7 +168,11 @@ namespace Meteor.Map.actors.chara.ai.controllers
             else
             {
                 owner.isMovingToSpawn = true;
-                owner.aiContainer.mover.MoveTo(new Vector3(owner.spawnX, owner.spawnY, owner.spawnZ), Mover.MOVE_STATE_RUN);
+                // across a seam the spawn is off this mesh: DoSeamReturnTick walks it home
+                if (AwayFromHomeZone)
+                    owner.aiContainer.mover.Stop();
+                else
+                    owner.aiContainer.mover.MoveTo(new Vector3(owner.spawnX, owner.spawnY, owner.spawnZ), Mover.MOVE_STATE_RUN);
             }
             neutralTime = lastActionTime;
             owner.hateContainer.ClearHate();
@@ -246,6 +257,34 @@ namespace Meteor.Map.actors.chara.ai.controllers
 
             var myPos = owner.GetPosAsVector3();
             var targetPos = owner.target.GetPosAsVector3();
+
+            // Target across a seamless boundary: path on this zone's mesh toward it; at the end of the
+            // mesh (the cave mouth) ask to cross and wait there (WorldManager.UpdateSeamlessMob).
+            if (owner.target.CurrentArea != owner.CurrentArea && owner.target.CurrentArea != null)
+            {
+                var goal = SeamGoal(targetPos, owner.target.CurrentArea, out bool clamped);
+                if (goal == null)
+                {
+                    mover.Stop();
+                    FaceTarget();
+                    return;
+                }
+                if (clamped)
+                {
+                    if (MoverMath.XZDistance(myPos, goal) <= SEAM_HANDOFF_RANGE)
+                    {
+                        owner.seamHandoffZoneId = owner.target.CurrentArea.ZoneId;
+                        mover.Stop();
+                        FaceTarget();
+                        return;
+                    }
+                    if (!mover.MoveTo(goal, Mover.MOVE_STATE_RUN, 0.0f))
+                        FaceTarget();
+                    lastRoamUpdate = DateTime.Now;
+                    return;
+                }
+            }
+
             var distance = Utils.Distance(myPos, targetPos);
             float stopDistance = StopDistance(owner);
             mover.WatchChase(targetPos);
@@ -291,6 +330,101 @@ namespace Meteor.Map.actors.chara.ai.controllers
             if (!mover.Chase(targetPos, Mover.MOVE_STATE_RUN, stopDistance))
                 FaceTarget();
             lastRoamUpdate = DateTime.Now;
+        }
+
+        // Chasing or returning across a seamless boundary. A point off this zone's mesh is approached via
+        // this mesh's nearest ground within SEAM_GOAL_SEARCH of it (the mouth); within SEAM_HANDOFF_RANGE
+        // of that the mob asks to cross.
+        private const float SEAM_GOAL_SEARCH = 48.0f;
+        private const float SEAM_GOAL_VERTICAL = 16.0f;
+        private const float SEAM_HANDOFF_RANGE = 3.0f;
+        private const double SEAM_HANDOFF_WAIT_SECONDS = 3.0;
+        private DateTime seamWaitSince = DateTime.MinValue;
+
+        private bool AwayFromHomeZone => owner.homeArea != null && owner.CurrentArea != owner.homeArea;
+
+        // Walks home to where this zone's mesh meets the home zone and crosses there. When the other side
+        // has no ground at the mouth, puts the mob home.
+        private void DoSeamReturnTick(DateTime tick)
+        {
+            var mover = owner.aiContainer.mover;
+            if (!owner.aiContainer.CanFollowPath() || owner.statusEffects.HasStatusEffectsByFlag(StatusEffectFlags.PreventMovement))
+                return;
+            var home = new Vector3(owner.spawnX, owner.spawnY, owner.spawnZ);
+            if (Utils.Distance(owner.GetPosAsVector3(), home) <= 2.0f)
+            {
+                mover.Stop();
+                GoHomeZone();
+                return;
+            }
+            var goal = SeamGoal(home, owner.homeArea, out bool clamped);
+            if (goal != null && clamped && MoverMath.XZDistance(owner.GetPosAsVector3(), goal) <= SEAM_HANDOFF_RANGE)
+            {
+                owner.seamHandoffZoneId = owner.homeArea.ZoneId;
+                if (seamWaitSince == DateTime.MinValue)
+                    seamWaitSince = tick;
+                if ((tick - seamWaitSince).TotalSeconds < SEAM_HANDOFF_WAIT_SECONDS)
+                    return;
+                goal = null;
+            }
+            else
+                seamWaitSince = DateTime.MinValue;
+            if (mover.IsMoving)
+                return;
+            if (goal != null && !mover.Failed && mover.MoveTo(goal, Mover.MOVE_STATE_RUN, 0.0f))
+                return;
+            if (goal != null && !clamped && !mover.Failed)
+                return;
+            seamWaitSince = DateTime.MinValue;
+            mover.Teleport(home, owner.rotation);
+            GoHomeZone();
+        }
+
+        private void GoHomeZone()
+        {
+            if (owner.homeArea is Zone homeZone)
+                Server.GetWorldManager().QueueSeamlessTransfer(owner, homeZone);
+        }
+
+        // Where to walk on this zone's mesh toward a point in the neighbouring zone. The point itself when
+        // this mesh has ground there; else (clamped) this mesh's nearest ground to it, normally the edge at
+        // the mouth, or for a far point the ground at the corridor joining the two zones. Null: neither.
+        private Vector3 SeamGoal(Vector3 point, Area otherZone, out bool clamped)
+        {
+            clamped = false;
+            var instance = NavmeshUtils.GetNavInstance(owner.CurrentArea);
+            if (instance == null)
+                return point;
+            var agent = NavmeshUtils.AgentFor(owner);
+            var at = navigation.NavInstanceMesh.N(point);
+            if (instance.Project(at, agent, 4.0f, 4.0f).Ok)
+                return point;
+            clamped = true;
+            var near = instance.Project(at, agent, SEAM_GOAL_VERTICAL, SEAM_GOAL_SEARCH);
+            if (near.Ok)
+                return navigation.NavInstanceMesh.M(near.Position);
+
+            var map = Server.GetWorldManager().GetSeamlessMap();
+            if (map == null || otherZone == null || !map.CorridorPoint(owner.CurrentArea.RegionId, owner.CurrentArea.ZoneId, otherZone.ZoneId,
+                    owner.positionX, owner.positionZ, out float cx, out float cz, out float hMin, out float hMax))
+                return null;
+            float cy = owner.positionY;
+            if (!float.IsNaN(hMin) && cy < hMin) cy = hMin;
+            if (!float.IsNaN(hMax) && cy > hMax) cy = hMax;
+            var mouth = instance.Project(new System.Numerics.Vector3(cx, cy, cz), agent, SEAM_GOAL_VERTICAL, SEAM_GOAL_VERTICAL);
+            return mouth.Ok ? navigation.NavInstanceMesh.M(mouth.Position) : null;
+        }
+
+        // Players around the mob in its area and in the zone it is merged into.
+        private List<Player> PlayersAround(int range)
+        {
+            var players = owner.CurrentArea.GetActorsAroundActor<Player>(owner, range);
+            var merged = owner.zone2;
+            if (merged != null && merged != owner.CurrentArea)
+                foreach (var p in merged.GetActorsAroundActor<Player>(owner, range))
+                    if (!players.Contains(p))
+                        players.Add(p);
+            return players;
         }
 
         private static float StopDistance(Character mob)
@@ -534,7 +668,7 @@ namespace Meteor.Map.actors.chara.ai.controllers
                 owner.currentLockedTarget = target?.Id ?? Actor.INVALID_ACTORID;
                 owner.currentTarget = target?.Id ?? Actor.INVALID_ACTORID;
 
-                 foreach (var player in owner.CurrentArea.GetActorsAroundActor<Player>(owner, 50))
+                foreach (var player in PlayersAround(50))
                     player.QueuePacket(owner.GetHateTypePacket(player));
 
                 base.ChangeTarget(target);

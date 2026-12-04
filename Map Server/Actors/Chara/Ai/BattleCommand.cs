@@ -333,7 +333,7 @@ namespace Meteor.Map.actors.chara.ai
                 return false;
             }
 
-            if (target.CurrentArea != user.CurrentArea)
+            if (!WorldManager.InSameArea(target, user))
                 return false;
 
             return true;

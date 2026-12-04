@@ -214,6 +214,15 @@ namespace Meteor.Map.actors.chara.ai
             return moving;
         }
 
+        // The actor changed area where it stands (seamless crossing): plan again on the new area's mesh.
+        public void Replan()
+        {
+            navRoute = null;
+            failedGoal = null;
+            if (LastOutcome == Outcome.Moving && !ignoreNav)
+                needPlan = true;
+        }
+
         public void Stop()
         {
             ClearRoute();

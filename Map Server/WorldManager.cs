@@ -861,6 +861,7 @@ namespace Meteor.Map
             Area keep = oldZone is Zone && oldZone.RegionId == newZone.RegionId ? oldZone : null;
             MoveAcrossSeam(player, newZone, keep);
 
+            RefreshSeamlessMobsFor(player, oldZone);
             player.SendSeamlessZoneInPackets();
             Database.SavePlayerPosition(player);
 
@@ -983,6 +984,204 @@ namespace Meteor.Map
             actor.zone2 = plan.merged;
             if (plan.addMerged != null)
                 plan.addMerged.AddMergedActor(actor);
+        }
+        #endregion
+
+        #region Seamless monsters
+        // Monsters chase across seamless boundaries the way players walk them. Rules: SeamlessChasePolicy.
+        // A mob with its target or home across the seam is merged into that zone (zone2, as for a player)
+        // so players there keep it spawned; it moves zones itself when it crosses. Only the area lists
+        // change: id, HP, hate, AI and spawn point stay, and viewers on either side get no despawn.
+
+        private readonly Dictionary<Character, Zone> pendingSeamlessTransfers = new Dictionary<Character, Zone>();
+        private readonly Dictionary<Character, Zone> pendingSeamlessMerges = new Dictionary<Character, Zone>();
+        private const float SEAM_GROUND_VERTICAL = 4.0f;
+        private const float SEAM_GROUND_RADIUS = 4.0f;
+
+        public SeamlessMap GetSeamlessMap() => seamlessMap;
+
+        public bool IsSeamlessNeighbour(Area a, Area b)
+        {
+            Zone za = a as Zone, zb = b as Zone;
+            if (seamlessMap == null || za == null || zb == null || za == zb || za.RegionId != zb.RegionId)
+                return false;
+            return seamlessMap.Linked(za.RegionId, za.ZoneId, zb.ZoneId);
+        }
+
+        public static bool InSameArea(Actor a, Actor b) =>
+            a != null && b != null && (a.CurrentArea == b.CurrentArea || (Server.GetWorldManager()?.SharesArea(a, b) ?? false));
+
+        // Same area, one merged into the other's area, or two zones joined by a seamless row.
+        public bool SharesArea(Actor a, Actor b)
+        {
+            if (a == null || b == null)
+                return false;
+            if (a.CurrentArea == b.CurrentArea)
+                return true;
+            if (a.CurrentArea == null || b.CurrentArea == null)
+                return false;
+            if (a.CurrentArea.FindActorInArea(b.Id) == b || b.CurrentArea.FindActorInArea(a.Id) == a)
+                return true;
+            return IsSeamlessNeighbour(a.CurrentArea, b.CurrentArea);
+        }
+
+        private static bool CanCrossSeams(BattleNpc mob)
+        {
+            // Monsters a duty or content group placed stay where it put them.
+            if (mob is Ally || mob is Pet || mob.duty != null || mob.currentContentGroup != null)
+                return false;
+            return mob.CurrentArea is Zone && mob.homeArea is Zone && !mob.CurrentArea.IsPrivate()
+                && mob.CurrentArea.RegionId == mob.homeArea.RegionId;
+        }
+
+        // Once per tick per monster, after its move.
+        public void UpdateSeamlessMob(BattleNpc mob)
+        {
+            if (seamlessMap == null || mob.CurrentArea == null)
+                return;
+            if (!CanCrossSeams(mob) || !seamlessMap.HasRegion(mob.CurrentArea.RegionId))
+            {
+                if (mob.zone2 != null && mob.zone2 != mob.CurrentArea && mob.homeArea != null && mob.homeArea != mob.CurrentArea)
+                    SetSeamlessMerge(mob, null);
+                return;
+            }
+
+            var state = new SeamlessMobState
+            {
+                regionId = mob.CurrentArea.RegionId,
+                zoneId = mob.CurrentArea.ZoneId,
+                mergedId = mob.zone2 != null ? mob.zone2.ZoneId : 0,
+                homeZoneId = mob.homeArea.ZoneId,
+                fromX = mob.oldPositionX,
+                fromZ = mob.oldPositionZ,
+                x = mob.positionX,
+                y = mob.positionY,
+                z = mob.positionZ,
+                returning = mob.isMovingToSpawn,
+                despawned = mob.aiContainer.IsCurrentState<actors.chara.ai.state.DespawnState>(),
+                handoffZoneId = mob.seamHandoffZoneId,
+            };
+            if (mob.aiContainer.IsEngaged() && !mob.IsDead())
+            {
+                if (mob.target is Character target && target.CurrentArea is Zone targetZone)
+                    state.targetZoneId = targetZone.ZoneId;
+                foreach (Character hated in mob.hateContainer.GetHateList().Keys)
+                {
+                    if (hated != mob.target && hated.CurrentArea is Zone hz && hz != mob.CurrentArea && hz.RegionId == state.regionId)
+                    {
+                        state.watchZoneId = hz.ZoneId;
+                        break;
+                    }
+                }
+            }
+
+            SeamlessMobPlan plan = SeamlessChasePolicy.Plan(seamlessMap, state);
+            if (plan.transferTo != 0)
+            {
+                Zone destination = GetZone(plan.transferTo);
+                if (destination != null && (state.despawned || HasGroundFor(mob, destination)))
+                {
+                    QueueSeamlessTransfer(mob, destination, plan.mergeWith != 0 ? GetZone(plan.mergeWith) : null);
+                    return;
+                }
+                // no ground over there yet: keep walking on this side, seen from there
+                plan.mergeWith = plan.transferTo;
+            }
+            SetSeamlessMerge(mob, plan.mergeWith != 0 ? GetZone(plan.mergeWith) : null);
+        }
+
+        // A player crossed: the mobs fighting them follow into view now, not a tick later.
+        private void RefreshSeamlessMobsFor(Player player, Area oldZone)
+        {
+            if (oldZone == null)
+                return;
+            foreach (BattleNpc mob in oldZone.GetActorsAroundActor<BattleNpc>(player, 50))
+                if (mob.CurrentArea == oldZone && mob.hateContainer != null && mob.hateContainer.HasHateForTarget(player))
+                    UpdateSeamlessMob(mob);
+            if (player.CurrentArea != null)
+                foreach (BattleNpc mob in player.CurrentArea.GetActorsAroundActor<BattleNpc>(player, 50))
+                    if (mob.CurrentArea != player.CurrentArea && mob.hateContainer != null && mob.hateContainer.HasHateForTarget(player))
+                        UpdateSeamlessMob(mob);
+        }
+
+        // Ground under the actor on the destination's mesh. True for zones without a .nav world.
+        private static bool HasGroundFor(Character actor, Zone destination)
+        {
+            var instance = destination.GetNavInstance();
+            if (instance == null)
+                return true;
+            var at = new System.Numerics.Vector3(actor.positionX, actor.positionY, actor.positionZ);
+            return instance.Project(at, Meteor.Map.utils.NavmeshUtils.AgentFor(actor), SEAM_GROUND_VERTICAL, SEAM_GROUND_RADIUS).Ok;
+        }
+
+        // Runs at the end of the zone tick, so the arrival zone doesn't update the actor twice.
+        public void QueueSeamlessTransfer(Character actor, Zone destination, Zone mergeWith = null)
+        {
+            if (actor == null || destination == null)
+                return;
+            pendingSeamlessTransfers[actor] = destination;
+            pendingSeamlessMerges[actor] = mergeWith;
+        }
+
+        private void RunSeamlessTransfers()
+        {
+            if (pendingSeamlessTransfers.Count == 0)
+                return;
+            var transfers = pendingSeamlessTransfers.ToList();
+            pendingSeamlessTransfers.Clear();
+            foreach (var t in transfers)
+            {
+                pendingSeamlessMerges.TryGetValue(t.Key, out Zone mergeWith);
+                pendingSeamlessMerges.Remove(t.Key);
+                try
+                {
+                    TransferActorSeamless(t.Key, t.Value, mergeWith);
+                }
+                catch (Exception e)
+                {
+                    Program.Log.Error("Seamless transfer of 0x{0:X} to zone {1} threw:\n{2}", t.Key.Id, t.Value.ZoneId, e);
+                }
+            }
+        }
+
+        // Moves a server-driven character to a neighbouring zone where it stands. No packets: viewers
+        // on either side keep it spawned; the rest add or drop it on their next instance update.
+        public bool TransferActorSeamless(Character actor, Zone destination, Zone mergeWith = null)
+        {
+            Area old = actor.CurrentArea;
+            if (destination == null || old == null || old == destination)
+                return false;
+            if (old.FindActorInArea(actor.Id) != actor)
+                return false;
+
+            SetSeamlessMerge(actor, null);
+            old.RemoveActorFromZone(actor);
+            destination.AddActorToZone(actor, false);
+            actor.CurrentArea = destination;
+            if (mergeWith != null && mergeWith != destination)
+                SetSeamlessMerge(actor, mergeWith);
+            actor.aiContainer?.mover?.Replan();
+
+            Program.Log.Debug("[seamless] {0} (0x{1:X}): zone {2} -> {3} at ({4:0.0}, {5:0.0}, {6:0.0}){7}", actor.DisplayName ?? actor.Name, actor.Id,
+                old.ZoneId, destination.ZoneId, actor.positionX, actor.positionY, actor.positionZ,
+                actor.zone2 != null ? ", still seen from " + actor.zone2.ZoneId : "");
+            return true;
+        }
+
+        // Not for players: their merge follows their own movement.
+        public void SetSeamlessMerge(Character actor, Area zone)
+        {
+            Area current = actor.zone2;
+            if (current == zone)
+                return;
+            if (current != null && current != actor.CurrentArea)
+                current.RemoveMergedActor(actor);
+            actor.zone2 = null;
+            if (zone != null && zone != actor.CurrentArea)
+            {
+                zone.AddMergedActor(actor);
+                actor.zone2 = zone;
+            }
         }
         #endregion
 
@@ -1964,6 +2163,7 @@ namespace Meteor.Map
                 {
                     zone.Update(Program.Tick);
                 }
+                RunSeamlessTransfers();
                 Program.LastTick = Program.Tick;
             }            
         }
