@@ -148,6 +148,16 @@
           "writable": true
         },
         {
+          "name": "gridCellX",
+          "type": "number",
+          "writable": true
+        },
+        {
+          "name": "gridCellY",
+          "type": "number",
+          "writable": true
+        },
+        {
           "name": "isAtSpawn",
           "type": "boolean",
           "writable": true
@@ -898,6 +908,30 @@
           ]
         },
         {
+          "name": "AddActorToZone",
+          "returns": "nil",
+          "params": [
+            {
+              "name": "actor",
+              "type": "Actor"
+            },
+            {
+              "name": "resetTempVars",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "AddMergedActor",
+          "returns": "nil",
+          "params": [
+            {
+              "name": "actor",
+              "type": "Actor"
+            }
+          ]
+        },
+        {
           "name": "AllocateActorNumber",
           "returns": "number",
           "params": []
@@ -1261,6 +1295,11 @@
           "params": []
         },
         {
+          "name": "GetSpawnLocations",
+          "returns": "SpawnLocation[]",
+          "params": []
+        },
+        {
           "name": "GetSpawnPackets",
           "returns": "any[]",
           "params": []
@@ -1301,6 +1340,24 @@
           "params": []
         },
         {
+          "name": "MoveMergedActorCell",
+          "returns": "nil",
+          "params": [
+            {
+              "name": "actor",
+              "type": "Actor"
+            },
+            {
+              "name": "oldCellX",
+              "type": "number"
+            },
+            {
+              "name": "oldCellY",
+              "type": "number"
+            }
+          ]
+        },
+        {
           "name": "ProjectToGround",
           "returns": "string",
           "params": [
@@ -1324,6 +1381,16 @@
         },
         {
           "name": "RemoveActorFromZone",
+          "returns": "nil",
+          "params": [
+            {
+              "name": "actor",
+              "type": "Actor"
+            }
+          ]
+        },
+        {
+          "name": "RemoveMergedActor",
           "returns": "nil",
           "params": [
             {
@@ -9929,56 +9996,28 @@
       "fullName": "Meteor.Map.DataObjects.SeamlessBoundry",
       "members": [
         {
-          "name": "merge_x1",
+          "name": "heightMax",
           "type": "number"
         },
         {
-          "name": "merge_x2",
+          "name": "heightMin",
           "type": "number"
         },
         {
-          "name": "merge_y1",
-          "type": "number"
-        },
-        {
-          "name": "merge_y2",
-          "type": "number"
+          "name": "merge",
+          "type": "SeamlessBox"
         },
         {
           "name": "regionId",
           "type": "number"
         },
         {
-          "name": "zone1_x1",
-          "type": "number"
+          "name": "zone1",
+          "type": "SeamlessBox"
         },
         {
-          "name": "zone1_x2",
-          "type": "number"
-        },
-        {
-          "name": "zone1_y1",
-          "type": "number"
-        },
-        {
-          "name": "zone1_y2",
-          "type": "number"
-        },
-        {
-          "name": "zone2_x1",
-          "type": "number"
-        },
-        {
-          "name": "zone2_x2",
-          "type": "number"
-        },
-        {
-          "name": "zone2_y1",
-          "type": "number"
-        },
-        {
-          "name": "zone2_y2",
-          "type": "number"
+          "name": "zone2",
+          "type": "SeamlessBox"
         },
         {
           "name": "zoneId1",
@@ -9989,7 +10028,40 @@
           "type": "number"
         }
       ],
-      "methods": []
+      "methods": [
+        {
+          "name": "AppliesAt",
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "y",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "IsNear",
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "fromX",
+              "type": "number"
+            },
+            {
+              "name": "fromZ",
+              "type": "number"
+            },
+            {
+              "name": "toX",
+              "type": "number"
+            },
+            {
+              "name": "toZ",
+              "type": "number"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "SearchEntry",
@@ -11691,6 +11763,451 @@
       "methods": []
     },
     {
+      "name": "SeamlessAction",
+      "fullName": "Meteor.Map.SeamlessAction",
+      "enum": true,
+      "enumValues": [
+        "None",
+        "ChangeZone",
+        "Merge",
+        "ClearMerge"
+      ],
+      "members": [],
+      "methods": []
+    },
+    {
+      "name": "SeamlessBoundaryPolicy",
+      "fullName": "Meteor.Map.SeamlessBoundaryPolicy",
+      "members": [],
+      "methods": [
+        {
+          "name": "ContainsPoint",
+          "static": true,
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "x",
+              "type": "number"
+            },
+            {
+              "name": "z",
+              "type": "number"
+            },
+            {
+              "name": "x1",
+              "type": "number"
+            },
+            {
+              "name": "z1",
+              "type": "number"
+            },
+            {
+              "name": "x2",
+              "type": "number"
+            },
+            {
+              "name": "z2",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "InCorridor",
+          "static": true,
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "destination",
+              "type": "SeamlessBox"
+            },
+            {
+              "name": "merge",
+              "type": "SeamlessBox"
+            },
+            {
+              "name": "x",
+              "type": "number"
+            },
+            {
+              "name": "z",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "ReachedDestination",
+          "static": true,
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "destination",
+              "type": "SeamlessBox"
+            },
+            {
+              "name": "merge",
+              "type": "SeamlessBox"
+            },
+            {
+              "name": "alreadyMerged",
+              "type": "boolean"
+            },
+            {
+              "name": "fromX",
+              "type": "number"
+            },
+            {
+              "name": "fromZ",
+              "type": "number"
+            },
+            {
+              "name": "toX",
+              "type": "number"
+            },
+            {
+              "name": "toZ",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "SegmentIntersects",
+          "static": true,
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "fromX",
+              "type": "number"
+            },
+            {
+              "name": "fromZ",
+              "type": "number"
+            },
+            {
+              "name": "toX",
+              "type": "number"
+            },
+            {
+              "name": "toZ",
+              "type": "number"
+            },
+            {
+              "name": "x1",
+              "type": "number"
+            },
+            {
+              "name": "z1",
+              "type": "number"
+            },
+            {
+              "name": "x2",
+              "type": "number"
+            },
+            {
+              "name": "z2",
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SeamlessBox",
+      "fullName": "Meteor.Map.SeamlessBox",
+      "members": [
+        {
+          "name": "maxX",
+          "type": "number"
+        },
+        {
+          "name": "maxZ",
+          "type": "number"
+        },
+        {
+          "name": "minX",
+          "type": "number"
+        },
+        {
+          "name": "minZ",
+          "type": "number"
+        }
+      ],
+      "methods": [
+        {
+          "name": "Contains",
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "x",
+              "type": "number"
+            },
+            {
+              "name": "z",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "Distance",
+          "returns": "number",
+          "params": [
+            {
+              "name": "x",
+              "type": "number"
+            },
+            {
+              "name": "z",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "Intersects",
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "fromX",
+              "type": "number"
+            },
+            {
+              "name": "fromZ",
+              "type": "number"
+            },
+            {
+              "name": "toX",
+              "type": "number"
+            },
+            {
+              "name": "toZ",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "Near",
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "x",
+              "type": "number"
+            },
+            {
+              "name": "z",
+              "type": "number"
+            },
+            {
+              "name": "margin",
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SeamlessDecision",
+      "fullName": "Meteor.Map.SeamlessDecision",
+      "members": [
+        {
+          "name": "action",
+          "type": "SeamlessAction",
+          "writable": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "writable": true
+        },
+        {
+          "name": "zoneId",
+          "type": "number",
+          "writable": true
+        }
+      ],
+      "methods": []
+    },
+    {
+      "name": "SeamlessMap",
+      "fullName": "Meteor.Map.SeamlessMap",
+      "members": [
+        {
+          "name": "CLAIM_RADIUS",
+          "type": "number",
+          "static": true
+        },
+        {
+          "name": "HYSTERESIS",
+          "type": "number",
+          "static": true
+        },
+        {
+          "name": "SHARE_MARGIN",
+          "type": "number",
+          "static": true
+        }
+      ],
+      "methods": [
+        {
+          "name": "AddAnchor",
+          "returns": "nil",
+          "params": [
+            {
+              "name": "zoneId",
+              "type": "number"
+            },
+            {
+              "name": "x",
+              "type": "number"
+            },
+            {
+              "name": "y",
+              "type": "number"
+            },
+            {
+              "name": "z",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "AddRow",
+          "returns": "nil",
+          "params": [
+            {
+              "name": "row",
+              "type": "SeamlessBoundry"
+            }
+          ]
+        },
+        {
+          "name": "Decide",
+          "returns": "SeamlessDecision",
+          "params": [
+            {
+              "name": "regionId",
+              "type": "number"
+            },
+            {
+              "name": "zoneId",
+              "type": "number"
+            },
+            {
+              "name": "mergedId",
+              "type": "number"
+            },
+            {
+              "name": "fromX",
+              "type": "number"
+            },
+            {
+              "name": "fromZ",
+              "type": "number"
+            },
+            {
+              "name": "toX",
+              "type": "number"
+            },
+            {
+              "name": "toY",
+              "type": "number"
+            },
+            {
+              "name": "toZ",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "HasRegion",
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "regionId",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "IsSplitCity",
+          "returns": "boolean",
+          "params": [
+            {
+              "name": "zoneA",
+              "type": "number"
+            },
+            {
+              "name": "zoneB",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "SetTown",
+          "returns": "nil",
+          "params": [
+            {
+              "name": "zoneId",
+              "type": "number"
+            },
+            {
+              "name": "isTown",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "TerritoryDistance",
+          "returns": "number",
+          "params": [
+            {
+              "name": "zoneId",
+              "type": "number"
+            },
+            {
+              "name": "x",
+              "type": "number"
+            },
+            {
+              "name": "y",
+              "type": "number"
+            },
+            {
+              "name": "z",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "TerritoryOwner",
+          "returns": "number",
+          "params": [
+            {
+              "name": "regionId",
+              "type": "number"
+            },
+            {
+              "name": "zoneId",
+              "type": "number"
+            },
+            {
+              "name": "x",
+              "type": "number"
+            },
+            {
+              "name": "y",
+              "type": "number"
+            },
+            {
+              "name": "z",
+              "type": "number"
+            },
+            {
+              "name": "shareZoneId",
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Server",
       "fullName": "Meteor.Map.Server",
       "members": [
@@ -12072,32 +12589,12 @@
           ]
         },
         {
-          "name": "CheckPosInBounds",
+          "name": "ClearMergedZone",
           "returns": "boolean",
           "params": [
             {
-              "name": "x",
-              "type": "number"
-            },
-            {
-              "name": "y",
-              "type": "number"
-            },
-            {
-              "name": "x1",
-              "type": "number"
-            },
-            {
-              "name": "y1",
-              "type": "number"
-            },
-            {
-              "name": "x2",
-              "type": "number"
-            },
-            {
-              "name": "y2",
-              "type": "number"
+              "name": "player",
+              "type": "Player"
             }
           ]
         },
@@ -12343,7 +12840,7 @@
         },
         {
           "name": "DoSeamlessZoneChange",
-          "returns": "nil",
+          "returns": "boolean",
           "params": [
             {
               "name": "player",
@@ -12686,6 +13183,11 @@
           "params": []
         },
         {
+          "name": "LoadSeamlessTerritories",
+          "returns": "nil",
+          "params": []
+        },
+        {
           "name": "LoadStatusEffects",
           "returns": "nil",
           "params": []
@@ -12697,7 +13199,7 @@
         },
         {
           "name": "MergeZones",
-          "returns": "nil",
+          "returns": "boolean",
           "params": [
             {
               "name": "player",
@@ -12911,11 +13413,19 @@
         },
         {
           "name": "SeamlessCheck",
-          "returns": "nil",
+          "returns": "boolean",
           "params": [
             {
               "name": "player",
               "type": "Player"
+            },
+            {
+              "name": "fromX",
+              "type": "number"
+            },
+            {
+              "name": "fromZ",
+              "type": "number"
             }
           ]
         },

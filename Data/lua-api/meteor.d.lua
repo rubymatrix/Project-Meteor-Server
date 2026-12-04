@@ -49,6 +49,8 @@ function GetWorldMaster() end
 ---@field currentMainState number
 ---@field currentSubState SubState
 ---@field eventConditions EventList
+---@field gridCellX number
+---@field gridCellY number
 ---@field isAtSpawn boolean
 ---@field moveSpeeds number[]
 ---@field moveState number
@@ -208,8 +210,11 @@ __ActorUpdateFlags = {}
 ---@field ZoneId number
 ---@field ZoneName string
 local __Area = {}
+---@overload fun(self: Area, actor: Actor, resetTempVars: boolean): nil
 ---@param actor Actor
 function __Area:AddActorToZone(actor) end
+---@param actor Actor
+function __Area:AddMergedActor(actor) end
 ---@return number
 function __Area:AllocateActorNumber() end
 ---@param actor Actor
@@ -300,6 +305,8 @@ function __Area:GetPlayers() end
 function __Area:GetPrivateAreaName() end
 ---@return number
 function __Area:GetPrivateAreaType() end
+---@return SpawnLocation[]
+function __Area:GetSpawnLocations() end
 ---@return any[]
 function __Area:GetSpawnPackets() end
 ---@return Director
@@ -314,6 +321,10 @@ function __Area:IsGateOpen(gateId) end
 function __Area:IsPrivate() end
 ---@return boolean
 function __Area:IsPublic() end
+---@param actor Actor
+---@param oldCellX number
+---@param oldCellY number
+function __Area:MoveMergedActorCell(actor, oldCellX, oldCellY) end
 ---@param x number
 ---@param y number
 ---@param z number
@@ -322,6 +333,8 @@ function __Area:IsPublic() end
 function __Area:ProjectToGround(x, y, z, ground) end
 ---@param actor Actor
 function __Area:RemoveActorFromZone(actor) end
+---@param actor Actor
+function __Area:RemoveMergedActor(actor) end
 ---@param gateId string
 ---@param open boolean
 ---@return boolean
@@ -2322,22 +2335,24 @@ function __RecipeResolver.Init() end
 local __RecruitmentDetails = {}
 
 ---@class SeamlessBoundry
----@field merge_x1 number
----@field merge_x2 number
----@field merge_y1 number
----@field merge_y2 number
+---@field heightMax number
+---@field heightMin number
+---@field merge SeamlessBox
 ---@field regionId number
----@field zone1_x1 number
----@field zone1_x2 number
----@field zone1_y1 number
----@field zone1_y2 number
----@field zone2_x1 number
----@field zone2_x2 number
----@field zone2_y1 number
----@field zone2_y2 number
+---@field zone1 SeamlessBox
+---@field zone2 SeamlessBox
 ---@field zoneId1 number
 ---@field zoneId2 number
 local __SeamlessBoundry = {}
+---@param y number
+---@return boolean
+function __SeamlessBoundry:AppliesAt(y) end
+---@param fromX number
+---@param fromZ number
+---@param toX number
+---@param toZ number
+---@return boolean
+function __SeamlessBoundry:IsNear(fromX, fromZ, toX, toZ) end
 
 ---@class SearchEntry
 ---@field classes number[]
@@ -2727,6 +2742,124 @@ function __PacketProcessor:ProcessPacket(client, subpacket) end
 ---@field Tick any
 local __Program = {}
 
+---@enum SeamlessAction
+__SeamlessAction = {}
+
+---@class SeamlessBoundaryPolicy
+local __SeamlessBoundaryPolicy = {}
+---@param x number
+---@param z number
+---@param x1 number
+---@param z1 number
+---@param x2 number
+---@param z2 number
+---@return boolean
+function __SeamlessBoundaryPolicy.ContainsPoint(x, z, x1, z1, x2, z2) end
+---@param destination SeamlessBox
+---@param merge SeamlessBox
+---@param x number
+---@param z number
+---@return boolean
+function __SeamlessBoundaryPolicy.InCorridor(destination, merge, x, z) end
+---@param destination SeamlessBox
+---@param merge SeamlessBox
+---@param alreadyMerged boolean
+---@param fromX number
+---@param fromZ number
+---@param toX number
+---@param toZ number
+---@return boolean
+function __SeamlessBoundaryPolicy.ReachedDestination(destination, merge, alreadyMerged, fromX, fromZ, toX, toZ) end
+---@param fromX number
+---@param fromZ number
+---@param toX number
+---@param toZ number
+---@param x1 number
+---@param z1 number
+---@param x2 number
+---@param z2 number
+---@return boolean
+function __SeamlessBoundaryPolicy.SegmentIntersects(fromX, fromZ, toX, toZ, x1, z1, x2, z2) end
+
+---@class SeamlessBox
+---@field maxX number
+---@field maxZ number
+---@field minX number
+---@field minZ number
+local __SeamlessBox = {}
+---@param x number
+---@param z number
+---@return boolean
+function __SeamlessBox:Contains(x, z) end
+---@param x number
+---@param z number
+---@return number
+function __SeamlessBox:Distance(x, z) end
+---@param fromX number
+---@param fromZ number
+---@param toX number
+---@param toZ number
+---@return boolean
+function __SeamlessBox:Intersects(fromX, fromZ, toX, toZ) end
+---@param x number
+---@param z number
+---@param margin number
+---@return boolean
+function __SeamlessBox:Near(x, z, margin) end
+
+---@class SeamlessDecision
+---@field action SeamlessAction
+---@field reason string
+---@field zoneId number
+local __SeamlessDecision = {}
+
+---@class SeamlessMap
+---@field CLAIM_RADIUS number
+---@field HYSTERESIS number
+---@field SHARE_MARGIN number
+local __SeamlessMap = {}
+---@param zoneId number
+---@param x number
+---@param y number
+---@param z number
+function __SeamlessMap:AddAnchor(zoneId, x, y, z) end
+---@param row SeamlessBoundry
+function __SeamlessMap:AddRow(row) end
+---@param regionId number
+---@param zoneId number
+---@param mergedId number
+---@param fromX number
+---@param fromZ number
+---@param toX number
+---@param toY number
+---@param toZ number
+---@return SeamlessDecision
+function __SeamlessMap:Decide(regionId, zoneId, mergedId, fromX, fromZ, toX, toY, toZ) end
+---@param regionId number
+---@return boolean
+function __SeamlessMap:HasRegion(regionId) end
+---@param zoneA number
+---@param zoneB number
+---@return boolean
+function __SeamlessMap:IsSplitCity(zoneA, zoneB) end
+---@param zoneId number
+---@param isTown boolean
+function __SeamlessMap:SetTown(zoneId, isTown) end
+---@param zoneId number
+---@param x number
+---@param y number
+---@param z number
+---@return number
+function __SeamlessMap:TerritoryDistance(zoneId, x, y, z) end
+---@param regionId number
+---@param zoneId number
+---@param x number
+---@param y number
+---@param z number
+---@param shareZoneId number
+---@return number
+function __SeamlessMap:TerritoryOwner(regionId, zoneId, x, y, z, shareZoneId) end
+
 ---@class Server
 ---@field BACKLOG number
 ---@field BUFFER_SIZE number
@@ -2826,14 +2959,9 @@ function __WorldManager:BazaarSellOperation(bazaar, buyer, reward, rewardQuantit
 function __WorldManager:CancelTrade(inviter) end
 ---@param inviter Player
 function __WorldManager:CancelTradeTooFar(inviter) end
----@param x number
----@param y number
----@param x1 number
----@param y1 number
----@param x2 number
----@param y2 number
+---@param player Player
 ---@return boolean
-function __WorldManager:CheckPosInBounds(x, y, x1, y1, x2, y2) end
+function __WorldManager:ClearMergedZone(player) end
 ---@param p1 Player
 ---@param p2 Player
 function __WorldManager:CompleteTrade(p1, p2) end
@@ -2890,6 +3018,7 @@ function __WorldManager:DeleteTradeGroup(groupid) end
 function __WorldManager:DoPlayerMoveInZone(player, spawnX, spawnY, spawnZ, spawnRotation, spawnType) end
 ---@param player Player
 ---@param destinationZoneId number
+---@return boolean
 function __WorldManager:DoSeamlessZoneChange(player, destinationZoneId) end
 ---@param player Player
 ---@param destinationZoneId number
@@ -2975,10 +3104,12 @@ function __WorldManager:LoadBattleTraits() end
 function __WorldManager:LoadENPCs() end
 function __WorldManager:LoadNavMeshes() end
 function __WorldManager:LoadSeamlessBoundryList() end
+function __WorldManager:LoadSeamlessTerritories() end
 function __WorldManager:LoadStatusEffects() end
 function __WorldManager:LoadZoneList() end
 ---@param player Player
 ---@param mergedZoneId number
+---@return boolean
 function __WorldManager:MergeZones(player, mergedZoneId) end
 ---@param party Party
 function __WorldManager:NoMembersInParty(party) end
@@ -3025,7 +3156,10 @@ function __WorldManager:RequestWorldLinkshellLeave(player, lsname) end
 ---@param newRank number
 function __WorldManager:RequestWorldLinkshellRankChange(player, lsname, memberName, newRank) end
 ---@param player Player
-function __WorldManager:SeamlessCheck(player) end
+---@param fromX number
+---@param fromZ number
+---@return boolean
+function __WorldManager:SeamlessCheck(player, fromX, fromZ) end
 ---@param session Session
 ---@param groupId number
 ---@return boolean

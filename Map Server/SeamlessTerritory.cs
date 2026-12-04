@@ -163,7 +163,7 @@ namespace Meteor.Map
                 }
                 else
                 {
-                    if (!row.IsNear(x, z, x, z))
+                    if (!row.IsNear(x, z, x, z) || !row.AppliesAt(y))
                         continue;
                     dOwn = (inZone1 ? row.zone1 : row.zone2).Distance(x, z);
                     dOther = (inZone1 ? row.zone2 : row.zone1).Distance(x, z);
@@ -198,7 +198,7 @@ namespace Meteor.Map
             {
                 if (zoneId != bounds.zoneId1 && zoneId != bounds.zoneId2)
                     continue;
-                if (!bounds.IsNear(fromX, fromZ, toX, toZ))
+                if (!bounds.IsNear(fromX, fromZ, toX, toZ) || !bounds.AppliesAt(toY))
                     continue;
 
                 bool inZone1 = zoneId == bounds.zoneId1;

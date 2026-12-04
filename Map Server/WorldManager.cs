@@ -226,7 +226,9 @@ namespace Meteor.Map
                             float m_x2 = reader.GetFloat("merge_boundingbox_x2");
                             float m_y2 = reader.GetFloat("merge_boundingbox_y2");
                             
-                            map.AddRow(new SeamlessBoundry(regionId, zoneId1, zoneId2, z1_x1, z1_y1, z1_x2, z1_y2, z2_x1, z2_y1, z2_x2, z2_y2, m_x1, m_y1, m_x2, m_y2));
+                            float hMin = ReadOptionalFloat(reader, "height_min");
+                            float hMax = ReadOptionalFloat(reader, "height_max");
+                            map.AddRow(new SeamlessBoundry(regionId, zoneId1, zoneId2, z1_x1, z1_y1, z1_x2, z1_y2, z2_x1, z2_y1, z2_x2, z2_y2, m_x1, m_y1, m_x2, m_y2, hMin, hMax));
 
                             count++;
                         }
@@ -242,6 +244,15 @@ namespace Meteor.Map
 
             seamlessMap = map;
             Program.Log.Info(String.Format("Loaded {0} region seamless boundries.", count));
+        }
+
+        // NaN when the column is missing (an older database) or NULL.
+        private static float ReadOptionalFloat(MySqlDataReader reader, string column)
+        {
+            for (int i = 0; i < reader.FieldCount; i++)
+                if (reader.GetName(i) == column)
+                    return reader.IsDBNull(i) ? float.NaN : reader.GetFloat(i);
+            return float.NaN;
         }
 
         // Call after LoadENPCs: a city half's territory is where its public spawns stand.
