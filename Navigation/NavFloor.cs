@@ -72,6 +72,15 @@ namespace Meteor.Navigation
             return found;
         }
 
+        // The floor at `to`, walked from the tracked floor without moving it. Fails with no floor yet, or
+        // when the walk is blocked short of `to`.
+        public NavPoint Peek(NavInstance instance, NavAgent agent, Vector3 to)
+        {
+            if (Poly == 0 || !ReferenceEquals(instance, this.instance) || !ReferenceEquals(agent, this.agent))
+                return NavPoint.Fail(NavReason.StartOffMesh);
+            return instance.World.FollowFloor(Poly, meshAt, to, agent, SLACK);
+        }
+
         private NavPoint Keep(NavPoint floor, Vector3 pos)
         {
             Poly = floor.Poly;

@@ -154,6 +154,10 @@ namespace Meteor.Navigation
         public NavPoint Project(Vector3 p, NavAgent agent, float maxVertical = 4.0f, float searchRadius = 4.0f) =>
             World.Project(p, agent, Gates, maxVertical, searchRadius);
 
+        // The nearest ground at most `above` over p, so never a tunnel's roof or a bridge overhead.
+        public NavPoint Ground(Vector3 p, NavAgent agent, float above, float below, float searchRadius) =>
+            World.AcquireFloor(p, agent, above, below, searchRadius);
+
         // Y = 0 means the height is unknown: takes the highest ground there.
         public NavPoint Snap(Vector3 p, NavAgent agent) => World.Snap(p, agent, Gates);
 

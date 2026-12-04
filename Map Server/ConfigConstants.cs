@@ -44,6 +44,8 @@ namespace Meteor.Map
         public static bool NAVMESH_ENABLED = true;
         public static String NAVMESH_PATH = "./navmesh";
         public static String COLLISION_PATH = "./collision";
+        // Off: the client collision export is never loaded; heights come from the navmesh alone.
+        public static bool COLLISION_ENABLED = false;
         // On: shorten hops that would walk the client through walls or off ledges. Log: count them only.
         public enum ChordMode { Off, Log, On }
         public static ChordMode CHORD_VALIDATOR = ChordMode.On;
@@ -76,12 +78,16 @@ namespace Meteor.Map
             ConfigConstants.NAVMESH_PATH =          configIni.GetValue("Navigation", "path", "./navmesh");
             ConfigConstants.COLLISION_PATH =        configIni.GetValue("Navigation", "collision",
                 Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ConfigConstants.NAVMESH_PATH).TrimEnd(Path.DirectorySeparatorChar)) ?? ".", "collision"));
+            ConfigConstants.COLLISION_ENABLED =     configIni.GetValue("Navigation", "client_collision", "off").Trim().ToLower().Equals("on");
             switch (configIni.GetValue("Navigation", "chord_validator", "on").Trim().ToLower())
             {
                 case "off": ConfigConstants.CHORD_VALIDATOR = ChordMode.Off; break;
                 case "log": ConfigConstants.CHORD_VALIDATOR = ChordMode.Log; break;
                 default: ConfigConstants.CHORD_VALIDATOR = ChordMode.On; break;
             }
+            // The validator probes the collision export.
+            if (!ConfigConstants.COLLISION_ENABLED)
+                ConfigConstants.CHORD_VALIDATOR = ChordMode.Off;
 
             return true;
         }

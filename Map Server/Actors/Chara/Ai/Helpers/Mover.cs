@@ -334,9 +334,9 @@ namespace Meteor.Map.actors.chara.ai
             }
             owner.moveState = state;
             ownsState = true;
+            next = TrackFloor(next);
             owner.ClearPositionUpdates();
             owner.QueuePositionUpdate(next);
-            TrackFloor(next);
             stuckExpected += budget;
 
             bool done = routeIndex >= route.Count && !routeTruncated;
@@ -463,11 +463,19 @@ namespace Meteor.Map.actors.chara.ai
             return points;
         }
 
-        private void TrackFloor(Vector3 pos)
+        // Steps the floor along the mesh to pos and takes its height from the floor's own poly.
+        private Vector3 TrackFloor(Vector3 pos)
         {
             var instance = NavmeshUtils.GetNavInstance(owner.CurrentArea);
-            if (instance != null)
-                floor.Track(instance, NavmeshUtils.AgentFor(owner), NavInstanceMesh.N(pos));
+            if (instance == null)
+                return pos;
+            int lookups = floor.Acquired;
+            long was = floor.Poly;
+            var f = floor.Track(instance, NavmeshUtils.AgentFor(owner), NavInstanceMesh.N(pos));
+            if (floor.Acquired != lookups && was != 0)
+                Program.Log.Debug("{0} ({1:X}): floor lost at ({2:F1}, {3:F1}, {4:F1}), looked up again: {5}.",
+                    owner.Name, owner.Id, pos.X, pos.Y, pos.Z, f.Ok ? $"y {f.Position.Y:F1}" : f.Reason.ToString());
+            return f.Ok ? new Vector3(pos.X, f.Position.Y, pos.Z) : pos;
         }
 
         private void BeginMoving(DateTime now)
@@ -484,8 +492,15 @@ namespace Meteor.Map.actors.chara.ai
             LastOutcome = Outcome.Moving;
         }
 
+        // On a .nav world, walked from the tracked floor, never looked up from the position.
         private Vector3 GroundUnder(Vector3 pos)
         {
+            var instance = NavmeshUtils.GetNavInstance(owner.CurrentArea);
+            if (instance != null)
+            {
+                var f = floor.Peek(instance, NavmeshUtils.AgentFor(owner), NavInstanceMesh.N(pos));
+                return f.Ok ? new Vector3(pos.X, f.Position.Y, pos.Z) : new Vector3(pos.X, pos.Y, pos.Z);
+            }
             var navMesh = NavmeshUtils.GetNavMesh(owner.CurrentArea);
             if (navMesh != null && navMesh.TryProject(pos, out var ground) && MoverMath.XZDistance(ground, pos) < 1.0f)
                 return new Vector3(pos.X, ground.Y, pos.Z);

@@ -8455,6 +8455,12 @@
           "writable": true
         },
         {
+          "name": "COLLISION_ENABLED",
+          "type": "boolean",
+          "static": true,
+          "writable": true
+        },
+        {
           "name": "COLLISION_PATH",
           "type": "string",
           "static": true,

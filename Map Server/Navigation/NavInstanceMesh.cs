@@ -90,7 +90,7 @@ namespace Meteor.Map.navigation
 
         public bool TryProject(Vector3 p, out Vector3 ground)
         {
-            var g = instance.Project(N(p), NavAgent.Player, 32.0f, 8.0f);
+            var g = instance.Ground(N(p), NavAgent.Player, NavFloor.ABOVE, 32.0f, 8.0f);
             ground = g.Ok ? M(g.Position) : null;
             return g.Ok;
         }

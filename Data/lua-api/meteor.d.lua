@@ -1918,6 +1918,7 @@ local __CommandProcessor = {}
 
 ---@class ConfigConstants
 ---@field CHORD_VALIDATOR ChordMode
+---@field COLLISION_ENABLED boolean
 ---@field COLLISION_PATH string
 ---@field DATABASE_HOST string
 ---@field DATABASE_NAME string

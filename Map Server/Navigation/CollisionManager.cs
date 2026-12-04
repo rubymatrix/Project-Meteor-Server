@@ -73,6 +73,11 @@ namespace Meteor.Map.navigation
         {
             if (!ConfigConstants.NAVMESH_ENABLED)
                 return;
+            if (!ConfigConstants.COLLISION_ENABLED)
+            {
+                Program.Log.Info("Client collision off (map_config.ini [Navigation] client_collision).");
+                return;
+            }
             Root = ConfigConstants.COLLISION_PATH;
             var zoneList = zones.ToList();
             Dictionary<string, string> found;
