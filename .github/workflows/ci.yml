@@ -1,9 +1,10 @@
 name: ci
 
-# Builds the Lua library on every platform, then builds the server and runs the script checks and
-# tests on each platform with that platform's library.
+# On each platform: builds the Lua library, then builds the server and runs the script checks and
+# tests with that library. Platforms don't wait on each other.
 on:
   push:
+    branches: [develop]
     paths-ignore:
       - "**.md"
   pull_request:
@@ -12,14 +13,40 @@ on:
   workflow_dispatch:
 
 jobs:
-  xlua:
-    name: xlua ${{ matrix.rid }}
-    runs-on: ${{ matrix.os }}
+  # In a stack of pull requests only the top one builds: it already holds every change below it.
+  # A pull request is below another when an open pull request targets its branch.
+  stack-top:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      build: ${{ steps.top.outputs.build }}
+    steps:
+      - id: top
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          HEAD: ${{ github.head_ref }}
+          REPO: ${{ github.repository }}
+        run: |
+          above=0
+          if [ "$EVENT" = pull_request ]; then
+            above=$(gh pr list -R "$REPO" --base "$HEAD" --state open --json number --jq length)
+          fi
+          if [ "$above" = 0 ]; then echo "build=true" >> "$GITHUB_OUTPUT"; else echo "build=false" >> "$GITHUB_OUTPUT"; fi
+
+  build:
+    needs: stack-top
+    if: needs.stack-top.outputs.build == 'true'
+    name: ${{ matrix.rid }}
+    # A repository can send its Apple silicon build to its own runner by setting OSX_ARM64_RUNNER to a
+    # JSON list of runner labels. Pull requests from forks always use GitHub's runners.
+    runs-on: ${{ matrix.rid == 'osx-arm64' && vars.OSX_ARM64_RUNNER != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON(vars.OSX_ARM64_RUNNER) || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-14, rid: osx-arm64, generator: Unix Makefiles }
+          - { os: macos-26, rid: osx-arm64, generator: Unix Makefiles }
           # The Intel Mac runner (macos-13 has been retired).
           - { os: macos-15-intel, rid: osx-x64, generator: Unix Makefiles }
           # Built on an older Ubuntu so the library also runs on older Linux systems.
@@ -38,7 +65,7 @@ jobs:
       - name: Configure
         run: cmake -S ThirdParty/XLuaNative -B ThirdParty/XLuaNative/build -G "${{ matrix.generator }}" -DCMAKE_BUILD_TYPE=Release -DXLUA_RID=${{ matrix.rid }}
 
-      - name: Build
+      - name: Build Lua library
         run: cmake --build ThirdParty/XLuaNative/build
 
       - name: Smoke test
@@ -59,32 +86,18 @@ jobs:
           path: ThirdParty/XLuaNative/runtimes/${{ matrix.rid }}/native/
           if-no-files-found: error
 
-  server:
-    name: server ${{ matrix.rid }}
-    needs: xlua
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: macos-14, rid: osx-arm64 }
-          - { os: macos-15-intel, rid: osx-x64 }
-          - { os: ubuntu-22.04, rid: linux-x64 }
-          - { os: ubuntu-22.04-arm, rid: linux-arm64 }
-          - { os: windows-2022, rid: win-x64 }
-    steps:
-      - uses: actions/checkout@v4
+      # The Visual Studio setup sets Platform=x64 for the rest of the job. Left set, the .NET build
+      # and tests disagree on the output folder.
+      - name: Clear Platform
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "Platform=" >> "$GITHUB_ENV"
 
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: xlua-${{ matrix.rid }}
-          path: ThirdParty/XLuaNative/runtimes/${{ matrix.rid }}/native/
-
-      - name: Build
+      - name: Build server
         run: dotnet build Meteor.sln -c Debug
 
       # These two checks give the same answer everywhere, so they run on one platform only.
